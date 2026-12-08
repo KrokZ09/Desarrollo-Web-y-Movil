@@ -33,7 +33,12 @@ app.add_middleware(
 
 MAX_BODY = 64 * 1024  # 64 KB
 TIMEOUT = 5.0  # plazo máximo por llamada interna (segundos)
-LIMITS = {"auth": 10, "default": 120}  # solicitudes por minuto y por IP
+# Solicitudes por minuto y por IP. Los valores por defecto son los de uso normal;
+# RATE_LIMIT_* solo se cambia para medir la capacidad del sistema (prueba de carga).
+LIMITS = {
+    "auth": int(os.environ.get("RATE_LIMIT_AUTH", "10")),
+    "default": int(os.environ.get("RATE_LIMIT_DEFAULT", "120")),
+}
 
 
 @dataclass(frozen=True)
@@ -119,8 +124,9 @@ async def gateway(request: Request, full_path: str):
         return reply(503, "Servicio no disponible, intenta más tarde")
 
     status = resp.status_code
-    if status == 401 and route.service != "auth":
+    if status == 401 and route.service != "auth" and route.access != "signed":
         status = 502  # el servicio rechazó al gateway: error de integración, no del usuario
+    # En el webhook (access "signed") el 401 es legítimo: firma inválida del proveedor
     user = identity[0] if identity else "-"
     log.info("%s %s %s %s -> %s (usuario %s)", cid, route.id, request.method, path, status, user)
     return Response(
