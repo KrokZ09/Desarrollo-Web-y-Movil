@@ -9,6 +9,8 @@ os.environ["PAYMENTS_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 os.environ["GW_PAYMENTS"] = "tok-gw-payments"
 os.environ["PAYMENTS_ORDERS"] = "tok-payments-orders"
 os.environ["PAYMENTS_WEBHOOK_SECRET"] = "secreto-de-prueba-del-proveedor"
+os.environ["PROVIDER_API_KEY"] = "tok-provider-api"
+os.environ["PROVIDER_PUBLIC_URL"] = "http://proveedor.test"
 
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -40,10 +42,24 @@ def fake_orders(method, path):
 
 main.call_orders = fake_orders
 
+REGISTERED = []
+
+
+def fake_register(reference, order_id, amount):
+    """Simula el registro del pago en el proveedor."""
+    if MODE.get("provider") == "down":
+        raise HTTPException(503, "Servicio no disponible, intenta más tarde")
+    REGISTERED.append((reference, order_id, amount))
+
+
+main.register_with_provider = fake_register
+
 
 def setup_function():
     MODE["fail"] = None
+    MODE["provider"] = None
     CALLS.clear()
+    REGISTERED.clear()
 
 
 def pedido(order_id, cliente, total=16300, estado="PENDIENTE_PAGO"):
@@ -196,3 +212,29 @@ def test_aviso_con_estado_invalido_es_400():
 def test_aviso_de_pedido_sin_pago_pendiente_es_404():
     pedido(19, cliente=7)
     assert aviso({"eventId": "e19", "orderId": 19, "status": "PAID"}).status_code == 404
+
+
+def test_el_proveedor_recibe_el_monto_del_pedido_no_uno_del_cliente():
+    pedido(30, cliente=7, total=16300)
+    assert pagar(30, 7).status_code == 201
+    assert REGISTERED[0][1:] == (30, 16300)
+
+
+def test_la_url_de_pago_lleva_a_la_pagina_del_proveedor():
+    pedido(31, cliente=7)
+    url = pagar(31, 7).json()["urlPago"]
+    assert url == f"http://proveedor.test/checkout/{REGISTERED[0][0]}"
+
+
+def test_si_el_proveedor_no_responde_no_se_crea_el_pago():
+    pedido(32, cliente=7)
+    MODE["provider"] = "down"
+    assert pagar(32, 7).status_code == 503
+    assert estado_pago(32) == []
+
+
+def test_reutilizar_el_pago_pendiente_no_vuelve_a_llamar_al_proveedor():
+    pedido(33, cliente=7)
+    pagar(33, 7)
+    pagar(33, 7)
+    assert len(REGISTERED) == 1

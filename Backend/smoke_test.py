@@ -188,6 +188,11 @@ def main():
     third = call("POST", "/orders", token=tok_a, json_body=one)
     check("Anular devuelve el stock", third.status_code == 201, f"HTTP {third.status_code}")
 
+    # Limpieza: la prueba no deja el catálogo sin stock (el valor de los datos de prueba es 50)
+    if third.status_code == 201:
+        call("DELETE", f"/orders/{third.json().get('id')}", token=tok_a)
+    call("PUT", f"/products/{p4['id']}/stock", token=tok_admin, json_body={"stock": 50})
+
     # ---- Resumen ----
     fallas = [n for n, ok, _ in RESULTS if not ok]
     lines = [f"Prueba de extremo a extremo - {datetime.now().isoformat(timespec='seconds')}", ""]

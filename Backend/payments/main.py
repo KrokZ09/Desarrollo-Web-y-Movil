@@ -23,6 +23,9 @@ GATEWAY_TOKEN = get_secret("GW_PAYMENTS")  # solo el gateway puede llamar a este
 ORDERS_TOKEN = get_secret("PAYMENTS_ORDERS")  # credencial para llamar a orders
 WEBHOOK_SECRET = get_secret("PAYMENTS_WEBHOOK_SECRET")  # firma de los avisos del proveedor
 ORDERS_URL = os.environ.get("ORDERS_URL", "http://127.0.0.1:8004")
+PROVIDER_API_KEY = get_secret("PROVIDER_API_KEY")  # credencial para registrar pagos en el proveedor
+PROVIDER_URL = os.environ.get("PROVIDER_URL", "http://127.0.0.1:8007")  # llamadas de servidor a servidor
+PROVIDER_PUBLIC_URL = os.environ.get("PROVIDER_PUBLIC_URL", "http://127.0.0.1:8007")  # adonde va el navegador
 
 
 @app.exception_handler(RequestValidationError)
@@ -64,8 +67,23 @@ def call_orders(method: str, path: str) -> dict:
 
 
 def checkout_url(reference: str) -> str:
-    """Adaptador de prueba del proveedor: mismo contrato que uno real (referencia + URL de pago)."""
-    return f"https://pagos-prueba.invalid/checkout/{reference}"
+    """Página de pago del proveedor, a la que se lleva al cliente."""
+    return f"{PROVIDER_PUBLIC_URL}/checkout/{reference}"
+
+
+def register_with_provider(reference: str, order_id: int, amount: int) -> None:
+    """Le avisa al proveedor (servidor a servidor) qué pago se va a cobrar y cuánto."""
+    try:
+        r = httpx.post(
+            f"{PROVIDER_URL}/payments",
+            json={"reference": reference, "orderId": order_id, "amount": amount},
+            headers={"X-Api-Key": PROVIDER_API_KEY},
+            timeout=3.0,
+        )
+    except httpx.HTTPError:
+        raise HTTPException(503, "Servicio no disponible, intenta más tarde")
+    if r.status_code not in (200, 201):
+        raise HTTPException(503, "Servicio no disponible, intenta más tarde")
 
 
 def now() -> str:
@@ -93,6 +111,7 @@ def start_payment(order_id: int, user_id: int = Depends(current_client)):
         if not row:
             reference = "SIM-" + secrets.token_hex(8)
             # El monto lo toma el servidor del pedido: el navegador no lo envía
+            register_with_provider(reference, order_id, order["total"])
             cur = conn.execute(
                 "INSERT INTO pagos (pedido_id, cliente_id, estado, monto, referencia, creado_en) "
                 "VALUES (?, ?, 'PENDIENTE', ?, ?, ?)",

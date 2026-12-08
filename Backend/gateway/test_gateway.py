@@ -201,3 +201,13 @@ def test_cors_no_permite_otros_origenes():
 def test_respuesta_normal_lleva_cabecera_cors_para_el_origen_permitido():
     r = client.get("/api/v1/products", headers={"Origin": "http://127.0.0.1:5500"})
     assert r.headers["access-control-allow-origin"] == "http://127.0.0.1:5500"
+
+
+def test_aviso_de_pago_con_firma_invalida_se_entrega_como_401():
+    STATE["status"] = 401
+    r = client.post("/api/v1/payments/webhook", content=b"{}", headers={"X-Signature": "falsa"})
+    assert r.status_code == 401
+
+
+def test_el_gateway_reutiliza_un_solo_cliente_http():
+    assert main.get_client() is main.get_client()

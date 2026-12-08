@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Mis pedidos — la Nonna</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Montserrat:wght@400;500;600;700&family=Parisienne&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="extras.css">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <header class="navbar">
+        <a class="logo" href="index.html">"la Nonna"</a>
+
+        <button class="menu-btn" aria-label="Menú">
+            <i></i>
+            <i></i>
+            <i></i>
+        </button>
+    </header>
+
+
+    <main class="store-page">
+
+        <section class="store-heading">
+            <p class="eyebrow">TUS COMPRAS</p>
+
+            <h1>Mis pedidos</h1>
+
+            <p>
+                Revisa el estado de tus pedidos.
+            </p>
+        </section>
+
+
+        <p class="status-msg" id="ordersStatus">Cargando tus pedidos...</p>
+
+        <section class="orders-list" id="ordersList"></section>
+
+        <button class="buy-btn" id="moreBtn" type="button" hidden>Cargar más pedidos</button>
+
+
+        <a class="home-button" href="productos.html">Seguir comprando</a>
+
+    </main>
+
+
+    <script src="api.js"></script>
+    <script src="cart.js"></script>
+    <script src="menu.js"></script>
+    <script src="pedidos.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,374 @@
+/* Estilos adicionales: se carga después de style.css */
+
+[hidden] {
+    display: none !important;
+}
+
+.status-msg {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 20px 0;
+}
+
+.buy-btn {
+    cursor: pointer;
+}
+
+.buy-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* =========================
+   MENÚ
+   ========================= */
+
+.menu-btn {
+    cursor: pointer;
+}
+
+.menu-panel {
+    position: absolute;
+    top: 78px;
+    right: clamp(20px, 5vw, 72px);
+
+    display: none;
+    flex-direction: column;
+
+    min-width: 230px;
+
+    background: var(--cream);
+    border: 2px solid var(--ink);
+
+    z-index: 20;
+}
+
+.menu-panel.open {
+    display: flex;
+}
+
+.menu-panel a,
+.menu-panel button {
+    padding: 14px 18px;
+
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+
+    background: none;
+    color: var(--ink);
+
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+.menu-panel a:last-child,
+.menu-panel button:last-child {
+    border-bottom: 0;
+}
+
+.menu-panel a:hover,
+.menu-panel button:hover {
+    background: var(--card);
+}
+
+/* =========================
+   FORMULARIOS DE CUENTA
+   ========================= */
+
+.account-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+
+    margin-bottom: 55px;
+}
+
+.form-card {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+
+    border: 2px solid var(--ink);
+    background: var(--card);
+
+    padding: 28px;
+}
+
+.form-card h2 {
+    font-family: "DM Serif Display", serif;
+    font-weight: 400;
+    font-size: 31px;
+
+    margin: 0;
+}
+
+.field {
+    display: grid;
+    gap: 6px;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.field input {
+    padding: 12px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+
+    font: inherit;
+    font-weight: 400;
+}
+
+.form-msg {
+    margin: 0;
+    min-height: 1.2em;
+
+    font-size: 13px;
+    color: #a02020;
+}
+
+.member-card {
+    max-width: 520px;
+    margin-bottom: 55px;
+}
+
+.member-card p {
+    margin: 0 0 8px;
+}
+
+/* =========================
+   CARRITO
+   ========================= */
+
+.cart-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+
+    margin-bottom: 55px;
+}
+
+.cart-items {
+    display: grid;
+    gap: 12px;
+}
+
+.cart-row {
+    display: grid;
+    gap: 12px;
+
+    border: 2px solid var(--ink);
+    background: var(--card);
+
+    padding: 16px;
+}
+
+.cart-row h3 {
+    font-family: "DM Serif Display", serif;
+    font-weight: 400;
+    font-size: 24px;
+
+    margin: 0 0 4px;
+}
+
+.cart-row p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.cart-qty {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cart-qty button {
+    width: 34px;
+    height: 34px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+
+    font: inherit;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.cart-qty button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.cart-qty span {
+    min-width: 24px;
+    text-align: center;
+    font-weight: 700;
+}
+
+.cart-qty .cart-remove {
+    width: auto;
+    height: auto;
+
+    margin-left: auto;
+
+    border: 0;
+    background: none;
+
+    font-size: 13px;
+    font-weight: 400;
+    text-decoration: underline;
+}
+
+.cart-total {
+    margin: 0;
+
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.cart-note {
+    margin: 0;
+    font-size: 12px;
+}
+
+.field textarea {
+    padding: 12px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+
+    font: inherit;
+    font-weight: 400;
+
+    resize: vertical;
+}
+
+.modal-msg {
+    min-height: 1.2em;
+    margin: 12px 0 0;
+
+    font-size: 13px;
+}
+
+.modal-link {
+    display: inline-block;
+    margin-top: 10px;
+
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* =========================
+   MIS PEDIDOS
+   ========================= */
+
+.orders-list {
+    display: grid;
+    gap: 14px;
+
+    margin-bottom: 30px;
+}
+
+.order-card {
+    border: 2px solid var(--ink);
+    background: var(--card);
+
+    padding: 18px;
+}
+
+.order-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.order-head h3 {
+    font-family: "DM Serif Display", serif;
+    font-weight: 400;
+    font-size: 26px;
+
+    margin: 0;
+}
+
+.order-state {
+    padding: 4px 10px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-meta {
+    margin: 8px 0 12px;
+    font-size: 14px;
+}
+
+.order-detail {
+    margin-top: 14px;
+    padding-top: 14px;
+
+    border-top: 1px solid var(--ink);
+}
+
+.order-detail p {
+    margin: 0 0 6px;
+    font-size: 14px;
+}
+
+.order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+
+    margin-top: 12px;
+}
+
+.order-actions button,
+.link-button {
+    padding: 10px 16px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+    color: var(--ink);
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.order-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.order-actions .danger {
+    background: var(--brown);
+    color: var(--cream);
+}
+
+@media (max-width: 720px) {
+    .menu-panel {
+        top: 70px;
+        right: 18px;
+    }
+
+    .account-grid,
+    .cart-layout {
+        grid-template-columns: 1fr;
+    }
+}
