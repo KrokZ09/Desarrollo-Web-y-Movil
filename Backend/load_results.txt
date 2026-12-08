@@ -1,0 +1,83 @@
+=== límite por defecto (120 por minuto) | 2026-12-08T00:39:34 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 20 clientes en paralelo durante 10 s sobre GET /api/v1/products
+Solicitudes: 51 (correctas 51, rechazadas por límite 429: 0, otros errores: 0)
+Throughput: 4.8 respuestas correctas/s
+Latencia de las correctas (ms): p50 4158.7 | p95 7025.0 | p99 7437.2 | máx 7842.7
+Servicios (uvicorn): CPU media 101 % de un núcleo (máx 105 %) | memoria máx 436 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): NO CUMPLE (p95 7025.0 ms, errores 0.0%)
+
+=== control: /health del gateway, sin reenviar | 2026-12-08T00:41:53 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 20 clientes en paralelo durante 10 s sobre GET /health
+Solicitudes: 23048 (correctas 23048, rechazadas por límite 429: 0, otros errores: 0)
+Throughput: 2305.0 respuestas correctas/s
+Latencia de las correctas (ms): p50 8.5 | p95 10.0 | p99 11.7 | máx 43.1
+Servicios (uvicorn): CPU media 105 % de un núcleo (máx 109 %) | memoria máx 428 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): CUMPLE (p95 10.0 ms, errores 0.0%)
+
+=== límite por defecto, con cliente HTTP compartido | 2026-12-08T00:45:40 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 20 clientes en paralelo durante 10 s sobre GET /api/v1/products
+Solicitudes: 18823 (correctas 120, rechazadas por límite 429: 18703, otros errores: 0)
+Throughput: 12.0 respuestas correctas/s
+Latencia de las correctas (ms): p50 175.2 | p95 495.8 | p99 609.9 | máx 728.7
+Servicios (uvicorn): CPU media 94 % de un núcleo (máx 108 %) | memoria máx 395 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): NO CUMPLE (p95 495.8 ms, errores 99.4%)
+
+=== catálogo, 20 clientes, límite elevado | 2026-12-08T05:22:15 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 20 clientes en paralelo durante 30 s sobre GET /api/v1/products
+Solicitudes: 4017 (correctas 4017, rechazadas por límite 429: 0, otros errores: 0)
+Throughput: 133.6 respuestas correctas/s
+Latencia de las correctas (ms): p50 121.1 | p95 346.3 | p99 484.7 | máx 845.0
+Servicios (uvicorn): CPU media 121 % de un núcleo (máx 139 %) | memoria máx 401 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): NO CUMPLE (p95 346.3 ms, errores 0.0%)
+
+=== catálogo, 50 clientes, límite elevado | 2026-12-08T05:22:45 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 50 clientes en paralelo durante 30 s sobre GET /api/v1/products
+Solicitudes: 3662 (correctas 3662, rechazadas por límite 429: 0, otros errores: 0)
+Throughput: 121.0 respuestas correctas/s
+Latencia de las correctas (ms): p50 305.9 | p95 1080.0 | p99 1573.4 | máx 2657.9
+Servicios (uvicorn): CPU media 119 % de un núcleo (máx 127 %) | memoria máx 408 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): NO CUMPLE (p95 1080.0 ms, errores 0.0%)
+
+=== uso proyectado: 20 visitantes, 1 consulta cada 5 s, límite elevado | 2026-12-08T05:25:55 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 20 clientes en paralelo durante 30 s sobre GET /api/v1/products, con pausa de 5 s entre solicitudes de cada cliente
+Solicitudes: 120 (correctas 70, rechazadas por límite 429: 0, otros errores: 50)
+Throughput: 2.3 respuestas correctas/s
+Latencia de las correctas (ms): p50 20.7 | p95 128.5 | p99 133.5 | máx 134.4
+Servicios (uvicorn): CPU media 2 % de un núcleo (máx 14 %) | memoria máx 409 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): NO CUMPLE (p95 128.5 ms, errores 41.7%)
+
+=== uso proyectado x5: 100 visitantes, 1 consulta cada 5 s, límite elevado | 2026-12-08T05:26:26 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 100 clientes en paralelo durante 30 s sobre GET /api/v1/products, con pausa de 5 s entre solicitudes de cada cliente
+Solicitudes: 600 (correctas 351, rechazadas por límite 429: 0, otros errores: 249)
+Throughput: 11.7 respuestas correctas/s
+Latencia de las correctas (ms): p50 11.0 | p95 584.9 | p99 659.1 | máx 667.7
+Servicios (uvicorn): CPU media 9 % de un núcleo (máx 80 %) | memoria máx 419 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): NO CUMPLE (p95 584.9 ms, errores 41.5%)
+
+=== uso proyectado: 20 visitantes, 1 consulta cada 5 s, límite elevado | 2026-12-08T05:29:56 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 20 clientes en paralelo durante 30 s sobre GET /api/v1/products, con pausa media de 5 s entre solicitudes y arranque escalonado
+Solicitudes: 121 (correctas 121, rechazadas por límite 429: 0, otros errores: 0)
+Reconexiones (el servidor había cerrado una conexión inactiva y el cliente reintentó una vez): 47
+Throughput: 4.0 respuestas correctas/s
+Latencia de las correctas (ms): p50 6.6 | p95 29.8 | p99 30.7 | máx 31.3
+Servicios (uvicorn): CPU media 3 % de un núcleo (máx 12 %) | memoria máx 422 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): CUMPLE (p95 29.8 ms, errores 0.0%)
+
+=== uso proyectado x5: 100 visitantes, 1 consulta cada 5 s, límite elevado | 2026-12-08T05:30:26 ===
+Entorno: Windows-11-10.0.26300-SP0 | 16 CPU lógicas | Python 3.12.10
+Carga: 100 clientes en paralelo durante 30 s sobre GET /api/v1/products, con pausa media de 5 s entre solicitudes y arranque escalonado
+Solicitudes: 605 (correctas 605, rechazadas por límite 429: 0, otros errores: 0)
+Reconexiones (el servidor había cerrado una conexión inactiva y el cliente reintentó una vez): 230
+Throughput: 20.2 respuestas correctas/s
+Latencia de las correctas (ms): p50 6.5 | p95 28.7 | p99 31.5 | máx 40.5
+Servicios (uvicorn): CPU media 14 % de un núcleo (máx 28 %) | memoria máx 428 MB
+Objetivo (p95 <= 300 ms y errores <= 1.0%): CUMPLE (p95 28.7 ms, errores 0.0%)
+

@@ -207,3 +207,7 @@ def test_aviso_de_pago_con_firma_invalida_se_entrega_como_401():
     STATE["status"] = 401
     r = client.post("/api/v1/payments/webhook", content=b"{}", headers={"X-Signature": "falsa"})
     assert r.status_code == 401
+
+
+def test_el_gateway_reutiliza_un_solo_cliente_http():
+    assert main.get_client() is main.get_client()

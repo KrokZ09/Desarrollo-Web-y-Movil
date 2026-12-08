@@ -1,6 +1,7 @@
 import logging
 import os
 import uuid
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 import httpx
@@ -15,7 +16,17 @@ from secrets_provider import get_secret
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 log = logging.getLogger("gateway")
 
-app = FastAPI(title="api-gateway")
+_client = None  # cliente HTTP compartido: reutiliza las conexiones con los servicios internos
+
+
+@asynccontextmanager
+async def lifespan(app):
+    yield
+    if _client is not None:
+        await _client.aclose()
+
+
+app = FastAPI(title="api-gateway", lifespan=lifespan)
 
 # CORS: solo el sitio del frontend (por defecto, servido en el puerto 5500) puede llamar a la API desde el navegador
 ALLOWED_ORIGINS = [
@@ -63,10 +74,20 @@ authorization = AuthorizationPolicy()
 limiter = RateLimitPolicy()
 
 
+def get_client() -> httpx.AsyncClient:
+    """Un solo cliente para todas las solicitudes (crear uno por solicitud es lento)."""
+    global _client
+    if _client is None:
+        _client = httpx.AsyncClient(
+            timeout=TIMEOUT,
+            limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
+        )
+    return _client
+
+
 async def forward(method, url, headers, content, params):
     """Llamada HTTP al servicio interno (se separa para poder probar sin red)."""
-    async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-        return await client.request(method, url, headers=headers, content=content, params=params)
+    return await get_client().request(method, url, headers=headers, content=content, params=params)
 
 
 @app.get("/health")
