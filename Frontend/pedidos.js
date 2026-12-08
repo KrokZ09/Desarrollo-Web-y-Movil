@@ -59,8 +59,33 @@ document.addEventListener('DOMContentLoaded', async () => {
             detail.append(line('Entrega en:', order.direccionEntrega));
 
             const actions = el('div', 'order-actions');
-            if (order.estado === 'PENDIENTE_PAGO') actions.append(cancelControl(order));
+            if (order.estado === 'PENDIENTE_PAGO') actions.append(payControl(order), cancelControl(order));
             detail.append(actions, message);
+        }
+
+        // Pagar: el backend registra el pago y entrega la dirección de la página de pago del proveedor.
+        // El monto lo decide el servidor; el navegador no envía ninguno.
+        function payControl(order) {
+            const pay = el('button', '', 'Pagar');
+            pay.type = 'button';
+
+            pay.onclick = async () => {
+                pay.disabled = true;
+                message.textContent = '';
+                try {
+                    const payment = await api('/orders/' + order.id + '/payments', { method: 'POST', auth: true });
+                    const target = new URL(payment.urlPago);
+                    if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+                        throw new Error('La dirección de pago no es válida.');
+                    }
+                    location.href = target.href;
+                } catch (error) {
+                    message.textContent = error instanceof TypeError ? 'No se pudo abrir la página de pago.' : error.message;
+                    pay.disabled = false;
+                    if (!isLoggedIn()) showLoginPrompt();
+                }
+            };
+            return pay;
         }
 
         // Anular pide una confirmación dentro de la página (no usa ventanas emergentes)

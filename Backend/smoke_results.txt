@@ -1,4 +1,4 @@
-Prueba de extremo a extremo - 2026-12-08T00:37:32
+Prueba de extremo a extremo - 2026-12-08T18:02:36
 
 [OK] Catálogo anónimo por el gateway (4 productos)
 [OK] El catálogo público no expone stock

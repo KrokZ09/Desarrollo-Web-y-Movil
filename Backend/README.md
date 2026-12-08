@@ -1,14 +1,15 @@
 # la Nonna — Backend seguro (Evaluación 2)
 
-Backend del sitio de pastas frescas "la Nonna": un API Gateway como única entrada pública y siete componentes
-en Python (FastAPI), cada servicio de negocio con su propia base de datos SQLite y credenciales distintas.
+Backend del sitio de pastas frescas "la Nonna": un API Gateway como única entrada pública, seis servicios privados y un proveedor de pagos de prueba, todos en Python
+(FastAPI); cada servicio de negocio tiene su propia base de datos SQLite y credenciales distintas.
 
 - **Caso:** (completar: número y nombre del caso)
 - **Integrantes:** (completar)
-- **Versión del frontend:** carpeta `Frontend/`, rama `Backend`, commit `05d78de` (menú, registro e inicio de sesión)
-- **Integración con el frontend:** el frontend ya consume el catálogo, el registro y el inicio de sesión (probado a mano en el
-  navegador). Carrito, pedidos, pago, administración y la agregación GraphQL desde pantalla quedan para la entrega 3
-  (ver [limitaciones declaradas](#limitaciones-declaradas)).
+- **Versión del frontend:** carpeta `Frontend/`, rama `Backend` (completar con el hash del último commit de la entrega)
+- **Integración con el frontend:** el frontend ya consume el backend en el catálogo, el registro y el inicio de sesión, el carrito
+  y la creación de pedidos, "Mis pedidos" (detalle y anulación) y el pago con el proveedor de prueba (todo probado a mano en el
+  navegador). Quedan para la entrega 3 la administración de productos y pedidos, la edición del perfil y una pantalla que use
+  la agregación GraphQL (ver [limitaciones declaradas](#limitaciones-declaradas)).
 
 ## Índice
 
@@ -32,7 +33,7 @@ pip install -r requirements.txt
 cd Backend
 python setup_env.py
 
-# 3. Iniciar los 7 servicios en esta terminal (Ctrl+C los detiene)
+# 3. Iniciar los 8 servicios en esta terminal (Ctrl+C los detiene)
 python run_all.py
 ```
 
@@ -45,6 +46,7 @@ python run_all.py
 | orders | 8004 | privado |
 | payments | 8005 | privado |
 | graphql | 8006 | privado |
+| provider | 8007 | proveedor de pagos de prueba: el navegador abre su página de pago, como la de uno real |
 
 - **Frontend:** en otra terminal, `cd Frontend` y `python -m http.server 5500 --bind 127.0.0.1`; abrir `http://127.0.0.1:5500/productos.html`.
 - **Cuenta de administración:** correo `admin@lanonna.test`; la clave está en `auth/.env` (variable `ADMIN_PASSWORD`).
@@ -59,14 +61,16 @@ cd Backend\gateway ; python -m pytest -v    # igual en auth, clients, inventory,
 
 - **Prueba de extremo a extremo** contra los servicios reales (con `run_all.py` corriendo): `python smoke_test.py` → `smoke_results.txt`.
 - **Prueba de carga:** `python load_test.py --help` (resultados y metodología en el [Módulo 9](#módulo-9--analítica-y-grpc)).
-- **Rotar secretos:** detener `run_all.py` y ejecutar `python setup_env.py --force` (regenera todos los `.env` y borra las bases).
+- **Secretos:** `python setup_env.py` crea los `.env` que faltan; `python setup_env.py --completar` agrega solo los valores nuevos sin tocar los existentes; `python setup_env.py --force` (con `run_all.py` detenido) rota todos y borra las bases.
+- **Reponer el stock de prueba:** `python reponer_stock.py` (con el backend corriendo) deja todos los productos en 50 unidades.
 
 ## Arquitectura
 
 ```mermaid
 flowchart LR
     NAV["Navegador<br/>Frontend :5500"] -->|HTTP + token del usuario| GW["API Gateway :8000"]
-    PROV["Proveedor de pagos<br/>(adaptador de prueba)"] -->|aviso firmado| GW
+    NAV -->|página de pago| PROV["Proveedor de pagos de prueba :8007"]
+    PROV -->|aviso firmado| GW
     subgraph PRIV["Servicios privados: solo aceptan una credencial de servicio"]
         GW --> AUTH["auth :8001"]
         GW --> CLI["clients :8002"]
@@ -77,6 +81,7 @@ flowchart LR
         AUTH --> CLI
         ORD --> INV
         PAY --> ORD
+        PAY -->|registra el pago| PROV
         GQL --> ORD
         GQL --> INV
     end
@@ -90,9 +95,9 @@ Las flechas son llamadas de red. Cada tramo usa una credencial distinta (ver [M�
 ## Módulo 1 — Servicios derivados del frontend
 
 Pantallas: **P01** Inicio (`index.html`: carrusel de productos y horarios), **P02** Productos (`productos.html`: catálogo y modal de producto),
-**P03** Cuenta (`cuenta.html`: ingresar, crear cuenta y perfil). "Horarios Tienda" es contenido estático y no necesita servicio.
-El botón "Agregar a compra" y las pantallas de pedidos, pago y administración todavía no existen: son las brechas que cubre
-el backend y se integran en la entrega 3.
+**P03** Cuenta (`cuenta.html`: ingresar, crear cuenta y perfil), **P04** Carrito (`carrito.html`: revisar productos, dirección y confirmar el pedido),
+**P05** Mis pedidos (`pedidos.html`: lista, detalle, anular y pagar). "Horarios Tienda" es contenido estático y no necesita servicio.
+Las pantallas de administración y la edición del perfil todavía no existen: son las brechas que se integran en la entrega 3.
 
 | ID | Sistema | Pantalla y acción | Verbo y ruta | Acceso | Entrada | Salida | Errores | Datos | En el frontend |
 |---|---|---|---|---|---|---|---|---|---|
@@ -102,11 +107,11 @@ el backend y se integran en la entrega 3.
 | S04 | auth | P03: ingresar | `POST /api/v1/auth/login` | Anónimo | `email`, `password` | 200: `{accessToken, tokenType, expiresIn}` | 400, 401 (mismo mensaje si el correo no existe o la clave falla), 429 | Credencial y sesión | Integrado |
 | S05 | clients | P03: ver perfil | `GET /api/v1/clients/me` | Cliente | Cabecera `Authorization` | 200: `{id, nombre, email, telefono}` | 401, 403, 404 | Personales | Integrado |
 | S06 | clients | Editar perfil | `PUT /api/v1/clients/me` | Cliente | `nombre`, `telefono` | 200: perfil actualizado (el correo no cambia) | 400, 401 | Personales | Entrega 3 |
-| S07 | orders | "Agregar a compra": confirmar pedido | `POST /api/v1/orders` | Cliente | `items[{productId, cantidad 1..20}]`, `direccionEntrega` | 201: `{id, estado, total, items, ...}`; el total lo calcula el servidor | 400, 401, 409 sin stock, 422 no disponible, 503 | Dirección restringida | Entrega 3 |
-| S08 | orders | Mis pedidos | `GET /api/v1/orders` | Cliente (solo los propios) | Query `page`, `size` (≤ 50) | 200: lista `{id, estado, total, creadoEn}` | 401 | Restringidos | Entrega 3 |
-| S09 | orders | Detalle de pedido | `GET /api/v1/orders/{id}` | Dueño o admin | Ruta `id` | 200: pedido completo | 401, 403, 404 | Restringidos | Entrega 3 |
-| S10 | orders | Anular pedido | `DELETE /api/v1/orders/{id}` | Dueño, si `PENDIENTE_PAGO` | Ruta `id` | 200: pedido con `estado: ANULADO` (el registro se conserva) | 401, 403, 404, 409, 503 | Restringidos | Entrega 3 |
-| S11 | payments | Pagar pedido | `POST /api/v1/orders/{id}/payments` | Dueño | Ruta `id`; sin monto en el cuerpo | 201: `{paymentId, estado, urlPago}` | 401, 403, 404, 409, 503 | Monto tomado de orders | Entrega 3 |
+| S07 | orders | "Agregar a compra": confirmar pedido | `POST /api/v1/orders` | Cliente | `items[{productId, cantidad 1..20}]`, `direccionEntrega` | 201: `{id, estado, total, items, ...}`; el total lo calcula el servidor | 400, 401, 409 sin stock, 422 no disponible, 503 | Dirección restringida | Integrado (P04) |
+| S08 | orders | Mis pedidos | `GET /api/v1/orders` | Cliente (solo los propios) | Query `page`, `size` (≤ 50) | 200: lista `{id, estado, total, creadoEn}` | 401 | Restringidos | Integrado (P05) |
+| S09 | orders | Detalle de pedido | `GET /api/v1/orders/{id}` | Dueño o admin | Ruta `id` | 200: pedido completo | 401, 403, 404 | Restringidos | Integrado (P05) |
+| S10 | orders | Anular pedido | `DELETE /api/v1/orders/{id}` | Dueño, si `PENDIENTE_PAGO` | Ruta `id` | 200: pedido con `estado: ANULADO` (el registro se conserva) | 401, 403, 404, 409, 503 | Restringidos | Integrado (P05) |
+| S11 | payments | Pagar pedido | `POST /api/v1/orders/{id}/payments` | Dueño | Ruta `id`; sin monto en el cuerpo | 201: `{paymentId, estado, urlPago}` | 401, 403, 404, 409, 503 | Monto tomado de orders | Integrado (P05 y página del proveedor) |
 | S12 | payments | Sin pantalla: aviso del proveedor | `POST /api/v1/payments/webhook` | Proveedor (firma) | Cabecera `X-Signature`; `eventId`, `orderId`, `status`, `amount` (opcional) | 200 si la firma es válida (también si es duplicado) | 400, 401, 404, 409, 503 | Interno | No aplica |
 | S13 | inventory | Admin: crear producto | `POST /api/v1/products` | Admin | `nombre`, `descripcion`, `precio`, `stock` | 201: producto | 400, 401, 403 | Públicos; `stock` interno | Entrega 3 |
 | S14 | inventory | Admin: editar o retirar producto | `PUT /api/v1/products/{id}` | Admin | `nombre`, `descripcion`, `precio`, `disponible` | 200: producto | 400, 401, 403, 404 | Públicos | Entrega 3 |
@@ -331,8 +336,9 @@ nombre de cada operación (`S01_…` a `S17_…`, `G01_…`).
 | clients | Perfil del cliente | `Cliente` | S05, S06 | ninguna | REST; ruta interna `POST /internal/clients` (solo auth) | `GW_CLIENTS`, `AUTH_CLIENTS` | 404 si no hay perfil; 503 si su base falla |
 | inventory | Catálogo, disponibilidad y stock | `Producto` | S01, S02, S13–S15 y rutas internas de stock | ninguna | REST; interno `POST /internal/stock/reserve` y `/release` (solo orders) | `GW_INVENTORY`, `ORDERS_INVENTORY`, `GRAPHQL_INVENTORY` | La reserva es atómica: descuenta solo si hay stock para todos los ítems |
 | orders | Pedidos y su ciclo de vida; **estado oficial del pedido** | `Pedido`, `DetallePedido` | S07–S10, S16, S17 | inventory | REST; interno `GET /internal/orders/{id}` y `POST /internal/orders/{id}/mark-paid` (solo payments) | `GW_ORDERS`, `PAYMENTS_ORDERS`, `GRAPHQL_ORDERS`, `ORDERS_INVENTORY` | Si inventory no responde en 3 s: 503 y no crea el pedido. Si falla al anular, el pedido no cambia |
-| payments | Inicio de pagos, validación del aviso; **estado oficial del pago** | `Pago`, `EventoPago` | S11, S12 | orders; proveedor de pagos (adaptador de prueba) | REST; webhook firmado con HMAC-SHA256 | `GW_PAYMENTS`, `PAYMENTS_ORDERS`, `PAYMENTS_WEBHOOK_SECRET` | Si orders no responde al aviso: 503 y el evento no se registra, para que el proveedor reintente |
+| payments | Inicio de pagos, validación del aviso; **estado oficial del pago** | `Pago`, `EventoPago` | S11, S12 | orders; proveedor de pagos de prueba (servicio `provider`) | REST; llamada al proveedor con llave propia; webhook firmado con HMAC-SHA256 | `GW_PAYMENTS`, `PAYMENTS_ORDERS`, `PAYMENTS_WEBHOOK_SECRET`, `PROVIDER_API_KEY` | Si orders no responde al aviso: 503 y el evento no se registra, para que el proveedor reintente |
 | graphql | Agregaciones de solo lectura | ninguno | G01 | orders, inventory | GraphQL interno hacia REST interno | `GW_GRAPHQL`, `GRAPHQL_ORDERS`, `GRAPHQL_INVENTORY` | Error parcial: si inventory cae, entrega el pedido con `producto: null` y un error |
+| provider (proveedor de prueba) | Registrar pagos, mostrar la página de pago y avisar el resultado a la tienda con un mensaje firmado | Pagos que cobra (referencia, pedido, monto, estado) | Ninguno de la tienda; expone `POST /payments` y `/checkout/{referencia}` | Ninguna (payments lo llama; él llama al webhook del gateway) | REST; aviso firmado a `POST /api/v1/payments/webhook` | `PROVIDER_API_KEY`, `PAYMENTS_WEBHOOK_SECRET` | Si la tienda no acepta el aviso, el pago sigue pendiente y el reintento usa el mismo `eventId` |
 
 **Reglas de consistencia**
 
@@ -361,7 +367,9 @@ sequenceDiagram
     N->>G: POST /api/v1/orders/15/payments
     G->>P: POST /orders/15/payments
     P->>O: GET /internal/orders/15 (monto y dueño)
-    P-->>N: 201 urlPago
+    P->>V: POST /payments (llave del proveedor, monto del pedido)
+    P-->>N: 201 urlPago (página del proveedor)
+    N->>V: abre la página de pago y elige Pagar
     V->>G: POST /api/v1/payments/webhook (firma)
     G->>P: reenvío con el cuerpo exacto
     P->>P: validar firma, monto y eventId
@@ -540,7 +548,8 @@ Rutas **solo internas** (no aparecen en el gateway): inventory `POST /internal/s
 | `PAYMENTS_ORDERS` | Token de servicio | orders | payments | Consultar monto y dueño; marcar pagado | `.env` de orders y payments | Solo `/internal/orders/*` |
 | `GRAPHQL_ORDERS` | Token de servicio | orders | graphql | Leer un pedido con la identidad del usuario | `.env` de orders y graphql | Solo `GET /orders/{id}` |
 | `GRAPHQL_INVENTORY` | Token de servicio | inventory | graphql | Leer el catálogo | `.env` de inventory y graphql | Solo `GET /products` |
-| `PAYMENTS_WEBHOOK_SECRET` | Secreto de firma HMAC-SHA256 | Proveedor de pagos (en pruebas: el adaptador) | payments | Verificar los avisos de pago | `.env` de payments | Solo `POST /payments/webhook` |
+| `PAYMENTS_WEBHOOK_SECRET` | Secreto de firma HMAC-SHA256 | Proveedor de pagos (en pruebas: el servicio `provider`) | provider (firma) y payments (verifica) | Firmar y verificar los avisos de pago | `.env` de provider y payments | Solo `POST /payments/webhook` |
+| `PROVIDER_API_KEY` | Llave de API | provider | payments | Registrar en el proveedor el pago que se va a cobrar | `.env` de provider y payments | Solo `POST /payments` del proveedor |
 | `ADMIN_PASSWORD` | Credencial inicial | Equipo | auth | Crear la cuenta de administración al iniciar con la base vacía | `.env` de auth | Solo el sembrado inicial |
 
 Cada secreto lo conocen solo los dos extremos del tramo que protege; no hay un secreto común a todos los sistemas. La credencial de la base de datos no existe: SQLite es un archivo local del servicio dueño.
@@ -560,14 +569,14 @@ Cada secreto lo conocen solo los dos extremos del tramo que protege; no hay un s
 | Contraseña | Autenticar | Credencial | auth | Nadie la lee: no se devuelve nunca | Campo del formulario; no se guarda en el navegador | Hash **scrypt** (N=2^15, r=8, p=1) con sal aleatoria de 16 bytes por usuario; límite de 128 caracteres; login con el mismo error si el correo no existe | Mientras exista la cuenta |
 | Rol (`cliente` o `admin`) | Autorizar | Interno | auth (va dentro del token) | — | Solo decide qué opciones se muestran | El rol viene de la base de datos, nunca del cuerpo de la solicitud | — |
 | Token de sesión | Mantener la sesión | Credencial de sesión | Emitido por auth; lo guarda el navegador | Titular | `sessionStorage` (se borra al cerrar la pestaña) | Firma HS256, expira a los 30 minutos, no se reenvía a los servicios internos, no aparece en logs | 30 minutos; sin revocación individual (limitación) |
-| Dirección de entrega | Despachar el pedido | Personal | orders | Dueño y admin (REST); solo admin (GraphQL) | Formulario de compra (entrega 3) | No sale en el catálogo; GraphQL la oculta al cliente y la retira del dato antes de resolver; no está en logs | Con el pedido; anular no la borra |
-| Pedidos y totales | Seguimiento e historial | Restringido | orders | Dueño y admin | Mis pedidos (entrega 3) | Propiedad verificada por orders en cada consulta | Con el pedido (el historial se conserva) |
-| Pagos (monto, estado, referencia) | Conciliar | Restringido | payments | Sistema; el dueño lo ve a través del pedido | Enlace de pago | El sistema no recibe ni guarda datos de tarjeta; avisos firmados; monto tomado de orders | Con el pago |
+| Dirección de entrega | Despachar el pedido | Personal | orders | Dueño y admin (REST); solo admin (GraphQL) | Formulario del carrito (P04) | No sale en el catálogo; GraphQL la oculta al cliente y la retira del dato antes de resolver; no está en logs | Con el pedido; anular no la borra |
+| Pedidos y totales | Seguimiento e historial | Restringido | orders | Dueño y admin | Mis pedidos (P05) | Propiedad verificada por orders en cada consulta | Con el pedido (el historial se conserva) |
+| Pagos (monto, estado, referencia) | Conciliar | Restringido | payments | Sistema; el dueño lo ve a través del pedido | Botón Pagar en Mis pedidos y página del proveedor | El sistema no recibe ni guarda datos de tarjeta; avisos firmados; monto tomado de orders | Con el pago |
 | Catálogo (nombre, descripción, precio, disponible) | Mostrar productos | **Público** | inventory | Todos | P01 y P02 | Solo campos públicos | — |
 | Stock | Gestionar inventario | Interno | inventory | Admin | No se muestra | No sale en el catálogo público | — |
 | Credenciales entre servicios, secreto del webhook, clave de firma de tokens, clave inicial del admin | Integración | Secreto de integración | `.env` de cada servicio | Solo los dos extremos de cada tramo | Nunca llegan al navegador | Fuera del repositorio, del código y de los logs; el servicio no arranca si falta alguna | Hasta su rotación |
 
-**Decisión sobre secretos del cliente: no se custodian.** La única credencial del cliente es su contraseña, y solo se guarda su hash (no se puede recuperar). El sistema no maneja claves de API del cliente ni datos de tarjeta: el pago se delega en el proveedor (aquí, un adaptador de prueba) y el backend solo guarda la referencia. Si el proveedor real entregara tokens de pago o claves publicables, se documentarían aparte según su contrato, sin confundirlos con la clave secreta del comercio.
+**Decisión sobre secretos del cliente: no se custodian.** La única credencial del cliente es su contraseña, y solo se guarda su hash (no se puede recuperar). El sistema no maneja claves de API del cliente ni datos de tarjeta: el pago se delega en el proveedor (aquí, el servicio de prueba `provider`) y el backend solo guarda la referencia. Si el proveedor real entregara tokens de pago o claves publicables, se documentarían aparte según su contrato, sin confundirlos con la clave secreta del comercio.
 
 **Sesiones y tokens.** El token dura 30 minutos y se guarda en `sessionStorage`. Cerrar sesión lo borra del navegador, pero no se puede revocar uno individual antes de que expire; rotar `JWT_SIGNING` invalida todos. Un script inyectado en la página podría leer `sessionStorage`; se mitiga mostrando los datos del servidor siempre con `textContent` (nunca como HTML). Lo ideal sería una cookie `HttpOnly`, lo que exigiría cambios en el backend. El navegador no contiene ninguna clave compartida: la clave de firma solo existe en auth y gateway.
 
@@ -715,7 +724,7 @@ Todas las cifras de volumen y concurrencia son una **proyección** para una tien
 
 ### ADR-2: gRPC — no se implementa
 
-- **Contexto:** las comunicaciones internas son cinco integraciones de petición y respuesta con mensajes pequeños (orders→inventory, payments→orders, auth→clients, graphql→orders y graphql→inventory). No hay flujos de eventos ni transferencias grandes.
+- **Contexto:** las comunicaciones internas son seis integraciones de petición y respuesta con mensajes pequeños (orders→inventory, payments→orders, payments→proveedor, auth→clients, graphql→orders y graphql→inventory). No hay flujos de eventos ni transferencias grandes.
 - **Alternativas:** (A) gRPC con llamadas `unary` y contratos `.proto`; (B) gRPC con streaming del servidor para estados de despacho; (C) REST con JSON, plazos máximos y credencial por tramo.
 - **Decisión:** (C). Cada llamada interna lleva un plazo (3 s) y una credencial de servicio; los contratos están documentados en este README y fijados por las pruebas.
 - **Consecuencias:** se pierden los mensajes tipados que daría un `.proto`. gRPC no reduce por sí solo el consumo de CPU ni de memoria, y aquí agregaría herramientas, certificados y generación de código sin una necesidad medida. Se reevaluaría si se exigiera seguimiento de despacho en tiempo real (streaming) o si la carga interna llegara a ser un cuello de botella medido.
@@ -772,7 +781,7 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 
 ## Módulo 10 — Integración y pruebas
 
-**Pruebas automatizadas por servicio:** 115 en total (inventory 10, auth 10, clients 11, orders 21, payments 18, graphql 20, gateway 25), más 44 comprobaciones de extremo a extremo con `smoke_test.py`. El frontend no tiene pruebas automatizadas: se verificó a mano en el navegador.
+**Pruebas automatizadas por servicio:** 133 en total (inventory 10, auth 10, clients 11, orders 21, payments 22, graphql 20, gateway 25, provider 14), más 44 comprobaciones de extremo a extremo con `smoke_test.py`. El frontend no tiene pruebas automatizadas: se verificó a mano en el navegador.
 
 | Requisito | Pantalla | Servicio | Prueba | Resultado | Evidencia |
 |---|---|---|---|---|---|
@@ -780,10 +789,10 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 | R02 Crear cuenta | P03 | S03 | `test_auth` (registro, duplicado, hash, rol no elegible, sin credencial huérfana); smoke de registro | Correcto | pytest auth 10/10; navegador |
 | R03 Iniciar sesión | P03 | S04 | `test_auth` (login, mismo error, admin); `test_gateway` (límite de intentos); smoke | Correcto | pytest auth 10/10 y gateway 25/25; navegador |
 | R04 Ver y editar el perfil | P03 (ver) y entrega 3 (editar) | S05, S06 | `test_clients` (solo el propio, 404, rol); smoke del perfil | Correcto en backend (S06 sin pantalla) | pytest clients 11/11 |
-| R05 Crear un pedido con precio y stock del servidor | Entrega 3 | S07 | `test_orders` (total del servidor, sin stock, inventory caído); smoke | Correcto en backend | pytest orders 21/21 |
-| R06 Consultar pedidos propios | Entrega 3 | S08, S09 | `test_orders` (propiedad, 403 sin datos); smoke | Correcto en backend | pytest orders 21/21 |
-| R07 Anular un pedido | Entrega 3 | S10 | `test_orders` (conserva registro, devuelve stock, no si está pagado); smoke | Correcto en backend | pytest orders 21/21 |
-| R08 Pagar | Entrega 3 | S11, S12 | `test_payments` (firma, duplicado, monto alterado, reintento, anulado); smoke | Correcto en backend (adaptador de prueba) | pytest payments 18/18 |
+| R05 Crear un pedido con precio y stock del servidor | P04 Carrito | S07 | `test_orders` (total del servidor, sin stock, inventory caído); smoke | Correcto (probado en el navegador) | pytest orders 21/21 |
+| R06 Consultar pedidos propios | P05 Mis pedidos | S08, S09 | `test_orders` (propiedad, 403 sin datos); smoke | Correcto (probado en el navegador) | pytest orders 21/21 |
+| R07 Anular un pedido | P05 Mis pedidos | S10 | `test_orders` (conserva registro, devuelve stock, no si está pagado); smoke | Correcto (probado en el navegador) | pytest orders 21/21 |
+| R08 Pagar | P05 y página del proveedor | S11, S12 | `test_payments` (firma, duplicado, monto alterado, reintento, anulado); smoke | Correcto (proveedor de prueba; probado en el navegador) | pytest payments 22/22 y provider 14/14 |
 | R09 Administrar el catálogo y el stock | Entrega 3 | S13 a S15 | `test_inventory` (admin, no cliente, reserva atómica); smoke | Correcto en backend | pytest inventory 10/10 |
 | R10 Administrar pedidos | Entrega 3 | S16, S17 | `test_orders` (transiciones válidas, no marcar pagado a mano) | Correcto en backend | pytest orders 21/21 |
 | R11 Resumen de pedido agregado | Entrega 3 | G01 | `test_graphql` (agregación, campos, límites, errores parciales); smoke | Correcto en backend | pytest graphql 20/20 |
@@ -801,12 +810,12 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 
 ## Limitaciones declaradas
 
-1. **Integración parcial con el frontend.** Están integrados el catálogo, el registro, el inicio de sesión y el menú. Faltan el carrito, los pedidos, el pago, la administración, la edición de perfil y la agregación GraphQL desde una pantalla, que se hacen en la entrega 3. Por eso la evidencia de GraphQL "desde el frontend" del Módulo 8 se cubre por ahora con la prueba de extremo a extremo a través del gateway.
+1. **Integración parcial con el frontend.** Están integrados el catálogo, el registro, el inicio de sesión, el menú, el carrito, la creación de pedidos, Mis pedidos (detalle y anulación) y el pago. Faltan la administración de productos y pedidos, la edición del perfil y una pantalla que use la agregación GraphQL, que se hacen en la entrega 3. Por eso la evidencia de GraphQL "desde el frontend" del Módulo 8 se cubre por ahora con la prueba de extremo a extremo a través del gateway.
 2. **Flujos complementarios del caso** (despacho, boletas, mensajería): no están implementados. Los estados `DESPACHADO` y `ENTREGADO` existen y los cambia el administrador (S17), pero no hay un servicio de despacho ni de boletas. (Completar según los requisitos del caso elegido.)
 3. **Sin TLS.** Las comunicaciones usan HTTP sobre `localhost`. En un despliegue real, el gateway terminaría TLS y las llamadas internas usarían TLS o mTLS.
 4. **Separación pública y privada por credenciales, no por red.** Todos los servicios escuchan en `127.0.0.1`; la separación se demuestra porque llamar directo a un servicio privado sin credencial devuelve 401. No se usan redes de contenedores.
 5. **Sesiones:** sin revocación individual de tokens (duran 30 minutos); el token en `sessionStorage` podría ser leído por un script inyectado.
-6. **Proveedor de pagos simulado:** la URL de pago es ficticia y los avisos los firma el propio equipo en las pruebas.
+6. **Proveedor de pagos de prueba:** es un servicio propio (`provider`), no una pasarela real. Reproduce el contrato (registro servidor a servidor con llave, página de pago, aviso firmado) pero no procesa tarjetas: el botón "Pagar" solo simula el resultado. Un pago de verdad exigiría reemplazarlo por un proveedor real, con sus credenciales de pruebas.
 7. **Datos personales:** no hay eliminación de cuenta ni política de retención automática. Registrar un correo existente responde 409, lo que permite saber qué correos están registrados (decisión conocida y aceptada para esta tienda).
 8. **Límite de solicitudes** en memoria, por IP y por proceso; no es distribuido.
 9. **Rendimiento:** solo se midió la lectura del catálogo, y los demás servicios crean un cliente HTTP por llamada interna (mejora pendiente, sin medir).

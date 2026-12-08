@@ -1,4 +1,4 @@
-"""Inicia los 7 servicios en esta terminal. Detener: Ctrl+C.
+"""Inicia los 8 servicios en esta terminal. Detener: Ctrl+C.
 
 Uso (desde la carpeta Backend, con el .venv activo):
     python run_all.py
@@ -20,6 +20,7 @@ SERVICES = [
     ("orders", 8004),
     ("payments", 8005),
     ("graphql", 8006),
+    ("provider", 8007),
     ("gateway", 8000),
 ]
 
