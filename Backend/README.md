@@ -1,11 +1,11 @@
-# la Nonna — Backend seguro (Evaluación 2)
+# la Nonna — Backend seguro e integracion (Evaluación 2 y 3)
 
 Backend del sitio de pastas frescas "la Nonna": un API Gateway como única entrada pública, seis servicios privados y un proveedor de pagos de prueba, todos en Python
 (FastAPI); cada servicio de negocio tiene su propia base de datos SQLite y credenciales distintas.
 
-- **Caso:** (completar: número y nombre del caso)
-- **Integrantes:** (completar)
-- **Versión del frontend:** carpeta `Frontend/`, rama `Backend` (completar con el hash del último commit de la entrega)
+- **Caso:** (Ex33 Pastas frescas "La Nonna" - ravioles, lasañas y tallarines)
+- **Integrantes:** (Cristobal Ramirez Lanau)
+- **Versión del frontend:** carpeta `Frontend/`, rama `Backend` (a11e67eb25a2f2c538db707244ac1339de7ce3ba)
 - **Integración con el frontend:** el frontend ya consume el backend en el catálogo, el registro y el inicio de sesión, el carrito
   y la creación de pedidos, "Mis pedidos" (detalle y anulación) y el pago con el proveedor de prueba (todo probado a mano en el
   navegador). Quedan para la entrega 3 la administración de productos y pedidos, la edición del perfil y una pantalla que use
