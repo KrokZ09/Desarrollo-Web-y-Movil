@@ -1,4 +1,4 @@
-# la Nonna — Backend seguro (Evaluación 2)
+# la Nonna — Integracion backend y frontend (Evaluación 3)
 
 Backend del sitio de pastas frescas "la Nonna": un API Gateway como única entrada pública, seis servicios privados y un proveedor de pagos de prueba, todos en Python
 (FastAPI); cada servicio de negocio tiene su propia base de datos SQLite y credenciales distintas.

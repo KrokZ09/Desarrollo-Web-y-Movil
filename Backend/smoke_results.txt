@@ -1,4 +1,4 @@
-Prueba de extremo a extremo - 2026-12-08T18:40:02
+Prueba de extremo a extremo - 2026-12-08T19:58:30
 
 [OK] Catálogo anónimo por el gateway (4 productos)
 [OK] El catálogo público no expone stock
@@ -18,7 +18,7 @@ Prueba de extremo a extremo - 2026-12-08T18:40:02
 [OK] Login correcto entrega token
 [OK] Cliente ve su perfil
 [OK] Login de administración
-[OK] Pedido creado con total calculado por el servidor (total 16300 esperado 16300)
+[OK] Pedido creado con total calculado por el servidor (total 12300 esperado 12300)
 [OK] El estado enviado por el navegador se ignora
 [OK] Cliente B no ve el pedido de A (HTTP 403)
 [OK] Cliente A ve su pedido
