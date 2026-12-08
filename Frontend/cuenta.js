@@ -60,6 +60,13 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             await action(Object.fromEntries(new FormData(form)));
             form.reset();
+            // Solo se vuelve a destinos de una lista fija: no se redirige a direcciones arbitrarias
+            const destinations = { carrito: 'carrito.html', pedidos: 'pedidos.html' };
+            const back = new URLSearchParams(location.search).get('volver');
+            if (Object.prototype.hasOwnProperty.call(destinations, back)) {
+                location.href = destinations[back];
+                return;
+            }
             await showMember();
         } catch (error) {
             setMessage(form, error.message);

@@ -141,13 +141,234 @@
     margin: 0 0 8px;
 }
 
+/* =========================
+   CARRITO
+   ========================= */
+
+.cart-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+
+    margin-bottom: 55px;
+}
+
+.cart-items {
+    display: grid;
+    gap: 12px;
+}
+
+.cart-row {
+    display: grid;
+    gap: 12px;
+
+    border: 2px solid var(--ink);
+    background: var(--card);
+
+    padding: 16px;
+}
+
+.cart-row h3 {
+    font-family: "DM Serif Display", serif;
+    font-weight: 400;
+    font-size: 24px;
+
+    margin: 0 0 4px;
+}
+
+.cart-row p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.cart-qty {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cart-qty button {
+    width: 34px;
+    height: 34px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+
+    font: inherit;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.cart-qty button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.cart-qty span {
+    min-width: 24px;
+    text-align: center;
+    font-weight: 700;
+}
+
+.cart-qty .cart-remove {
+    width: auto;
+    height: auto;
+
+    margin-left: auto;
+
+    border: 0;
+    background: none;
+
+    font-size: 13px;
+    font-weight: 400;
+    text-decoration: underline;
+}
+
+.cart-total {
+    margin: 0;
+
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.cart-note {
+    margin: 0;
+    font-size: 12px;
+}
+
+.field textarea {
+    padding: 12px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+
+    font: inherit;
+    font-weight: 400;
+
+    resize: vertical;
+}
+
+.modal-msg {
+    min-height: 1.2em;
+    margin: 12px 0 0;
+
+    font-size: 13px;
+}
+
+.modal-link {
+    display: inline-block;
+    margin-top: 10px;
+
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* =========================
+   MIS PEDIDOS
+   ========================= */
+
+.orders-list {
+    display: grid;
+    gap: 14px;
+
+    margin-bottom: 30px;
+}
+
+.order-card {
+    border: 2px solid var(--ink);
+    background: var(--card);
+
+    padding: 18px;
+}
+
+.order-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.order-head h3 {
+    font-family: "DM Serif Display", serif;
+    font-weight: 400;
+    font-size: 26px;
+
+    margin: 0;
+}
+
+.order-state {
+    padding: 4px 10px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-meta {
+    margin: 8px 0 12px;
+    font-size: 14px;
+}
+
+.order-detail {
+    margin-top: 14px;
+    padding-top: 14px;
+
+    border-top: 1px solid var(--ink);
+}
+
+.order-detail p {
+    margin: 0 0 6px;
+    font-size: 14px;
+}
+
+.order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+
+    margin-top: 12px;
+}
+
+.order-actions button,
+.link-button {
+    padding: 10px 16px;
+
+    border: 2px solid var(--ink);
+    background: var(--cream);
+    color: var(--ink);
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.order-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.order-actions .danger {
+    background: var(--brown);
+    color: var(--cream);
+}
+
 @media (max-width: 720px) {
     .menu-panel {
         top: 70px;
         right: 18px;
     }
 
-    .account-grid {
+    .account-grid,
+    .cart-layout {
         grid-template-columns: 1fr;
     }
 }

@@ -1,4 +1,4 @@
-// Menú del botón de hamburguesa (se carga en todas las páginas, después de api.js)
+// Menú del botón de hamburguesa (se carga en todas las páginas, después de api.js y cart.js)
 document.addEventListener('DOMContentLoaded', () => {
     const button = document.querySelector('.menu-btn');
     if (!button) return;
@@ -15,9 +15,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function build() {
-        const items = [link('Inicio', 'index.html'), link('Productos', 'productos.html')];
+        const items = [
+            link('Inicio', 'index.html'),
+            link('Productos', 'productos.html'),
+            link('Carrito (' + cartCount() + ')', 'carrito.html'),
+        ];
 
         if (isLoggedIn()) {
+            if (currentRole() === 'cliente') items.push(link('Mis pedidos', 'pedidos.html'));
             items.push(link('Mi cuenta', 'cuenta.html'));
 
             const logout = document.createElement('button');

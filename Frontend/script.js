@@ -9,6 +9,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const price = document.querySelector('#modalPrice');
     const img = document.querySelector('#modalImage');
     const buyButton = modal.querySelector('.buy-btn');
+    const modalMsg = document.querySelector('#modalMsg');
+
+    let current = null; // producto que muestra el modal
 
     const close = () => {
         modal.classList.remove('open');
@@ -28,7 +31,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
+    buyButton.onclick = () => {
+        if (!current) return;
+
+        const before = cartCount();
+        const quantity = addToCart(current.id);
+
+        if (cartCount() === before) {
+            modalMsg.textContent = 'Máximo ' + MAX_PER_PRODUCT + ' unidades por producto.';
+        } else {
+            modalMsg.textContent = 'Agregado al carrito (' + quantity + ' de este producto).';
+        }
+    };
+
     function openProduct(product, imageSrc) {
+        current = product;
+
         // textContent (y no innerHTML): los datos del servidor se muestran como texto, nunca como HTML
         title.textContent = product.nombre;
         desc.textContent = product.descripcion;
@@ -39,6 +57,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         buyButton.disabled = !product.disponible;
         buyButton.textContent = product.disponible ? 'Agregar a compra' : 'No disponible';
+        modalMsg.textContent = '';
 
         modal.classList.add('open');
     }

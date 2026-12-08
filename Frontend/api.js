@@ -75,3 +75,24 @@ async function api(path, { method = 'GET', body, auth = false } = {}) {
 function formatPrice(value) {
     return '$' + Number(value).toLocaleString('es-CL');
 }
+
+// "2026-12-08T12:00:00+00:00" -> "8 dic 2026, 9:00" (en la hora de quien mira la página)
+function formatDate(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+// Estados del pedido tal como los define el backend, con un texto para mostrar
+const ORDER_STATES = {
+    PENDIENTE_PAGO: 'Pendiente de pago',
+    PAGADO: 'Pagado',
+    EN_PREPARACION: 'En preparación',
+    DESPACHADO: 'Despachado',
+    ENTREGADO: 'Entregado',
+    ANULADO: 'Anulado',
+};
+
+function stateLabel(code) {
+    return Object.prototype.hasOwnProperty.call(ORDER_STATES, code) ? ORDER_STATES[code] : code;
+}
