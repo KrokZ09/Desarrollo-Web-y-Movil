@@ -114,6 +114,13 @@ def get_product(product_id: int):
 
 
 # ---------- S13, S14, S15: administración ----------
+@app.get("/admin/products", dependencies=[Depends(allow("gateway")), Depends(admin_only)])
+def admin_list_products():
+    """S18: lista completa para administración, con el stock (el catálogo público no lo incluye)."""
+    with get_conn() as conn:
+        return [{**public(r), "stock": r["stock"]} for r in conn.execute("SELECT * FROM products ORDER BY id")]
+
+
 @app.post(
     "/products",
     status_code=201,

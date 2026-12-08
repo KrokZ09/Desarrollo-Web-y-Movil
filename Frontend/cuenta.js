@@ -29,6 +29,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (currentRole() === 'admin') {
             addLine('Sesión:', 'administración');
+            const adminLink = document.createElement('a');
+            adminLink.href = 'admin.html';
+            adminLink.textContent = 'Administrar productos';
+            const ordersLink = document.createElement('a');
+            ordersLink.href = 'admin-pedidos.html';
+            ordersLink.textContent = 'Administrar pedidos';
+            profileBox.append(adminLink, document.createElement('br'), ordersLink);
             return;
         }
 
@@ -61,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
             await action(Object.fromEntries(new FormData(form)));
             form.reset();
             // Solo se vuelve a destinos de una lista fija: no se redirige a direcciones arbitrarias
-            const destinations = { carrito: 'carrito.html', pedidos: 'pedidos.html' };
+            const destinations = { carrito: 'carrito.html', pedidos: 'pedidos.html', admin: 'admin.html', 'admin-pedidos': 'admin-pedidos.html' };
             const back = new URLSearchParams(location.search).get('volver');
             if (Object.prototype.hasOwnProperty.call(destinations, back)) {
                 location.href = destinations[back];

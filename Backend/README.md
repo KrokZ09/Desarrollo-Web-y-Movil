@@ -3,13 +3,13 @@
 Backend del sitio de pastas frescas "la Nonna": un API Gateway como única entrada pública, seis servicios privados y un proveedor de pagos de prueba, todos en Python
 (FastAPI); cada servicio de negocio tiene su propia base de datos SQLite y credenciales distintas.
 
-- **Caso:** (completar: número y nombre del caso)
-- **Integrantes:** (completar)
-- **Versión del frontend:** carpeta `Frontend/`, rama `Backend` (completar con el hash del último commit de la entrega)
+- **Caso:** Ex33 - Pastas frescas "La Nonna" - ravioles, lasañas y tallarines
+- **Integrantes:** Cristobal Ramirez Lanau
+- **Versión del frontend:** carpeta `Frontend/`, rama `Backend`, commit `1b07f77` (frontend: resumen de pedido por GraphQL y comprar de nuevo)
 - **Integración con el frontend:** el frontend ya consume el backend en el catálogo, el registro y el inicio de sesión, el carrito
-  y la creación de pedidos, "Mis pedidos" (detalle y anulación) y el pago con el proveedor de prueba (todo probado a mano en el
-  navegador). Quedan para la entrega 3 la administración de productos y pedidos, la edición del perfil y una pantalla que use
-  la agregación GraphQL (ver [limitaciones declaradas](#limitaciones-declaradas)).
+  y la creación de pedidos, "Mis pedidos" (detalle, anulación y resumen con datos actuales por GraphQL) y el pago con el proveedor
+  de prueba (todo probado a mano en el navegador), y la administración de productos y de pedidos. Queda para la entrega 3 la
+  edición del perfil, que ya existe en el backend (S06) pero todavía no tiene pantalla (ver [limitaciones declaradas](#limitaciones-declaradas)).
 
 ## Índice
 
@@ -53,10 +53,13 @@ python run_all.py
 - **Datos de prueba ficticios:** `inventory` crea 4 productos al iniciar con la base vacía; los precios son inventados.
 - **Persistencia:** una base SQLite por servicio (`<servicio>/<servicio>.db`), creada por el `init_db()` de su `db.py` con `CREATE TABLE IF NOT EXISTS`. Las bases y los `.env` no se suben a Git.
 - **Health checks:** `GET /health` en cada servicio. **Logs:** `Backend/logs/<servicio>.log`, con identificador de correlación y sin tokens, claves, contraseñas ni cuerpos de solicitudes.
-- **Pruebas unitarias y de integración:** cada servicio se prueba por separado (sus módulos se llaman igual), con el `.venv` activo:
+- **Pruebas unitarias y de integración:** cada servicio se prueba en su propio proceso, porque todos tienen archivos con el mismo
+  nombre (`main.py`, `db.py`...) y mezclarlos en un solo `pytest` usaría el módulo equivocado. Con el `.venv` activo:
 
 ```powershell
-cd Backend\gateway ; python -m pytest -v    # igual en auth, clients, inventory, orders, payments y graphql
+cd Backend
+python run_tests.py              # los 8 servicios, con un resumen
+python run_tests.py gateway      # solo uno
 ```
 
 - **Prueba de extremo a extremo** contra los servicios reales (con `run_all.py` corriendo): `python smoke_test.py` → `smoke_results.txt`.
@@ -96,8 +99,9 @@ Las flechas son llamadas de red. Cada tramo usa una credencial distinta (ver [M�
 
 Pantallas: **P01** Inicio (`index.html`: carrusel de productos y horarios), **P02** Productos (`productos.html`: catálogo y modal de producto),
 **P03** Cuenta (`cuenta.html`: ingresar, crear cuenta y perfil), **P04** Carrito (`carrito.html`: revisar productos, dirección y confirmar el pedido),
-**P05** Mis pedidos (`pedidos.html`: lista, detalle, anular y pagar). "Horarios Tienda" es contenido estático y no necesita servicio.
-Las pantallas de administración y la edición del perfil todavía no existen: son las brechas que se integran en la entrega 3.
+**P05** Mis pedidos (`pedidos.html`: lista, detalle, anular, pagar y resumen con datos actuales por GraphQL), **P06** Admin: productos (`admin.html`: crear, editar, retirar y ajustar stock),
+**P07** Admin: pedidos (`admin-pedidos.html`: lista con filtro, detalle y cambio de estado). "Horarios Tienda" es contenido estático y no necesita servicio.
+La edición del perfil (S06) todavía no tiene pantalla: es la única brecha que queda para la entrega 3.
 
 | ID | Sistema | Pantalla y acción | Verbo y ruta | Acceso | Entrada | Salida | Errores | Datos | En el frontend |
 |---|---|---|---|---|---|---|---|---|---|
@@ -113,12 +117,13 @@ Las pantallas de administración y la edición del perfil todavía no existen: s
 | S10 | orders | Anular pedido | `DELETE /api/v1/orders/{id}` | Dueño, si `PENDIENTE_PAGO` | Ruta `id` | 200: pedido con `estado: ANULADO` (el registro se conserva) | 401, 403, 404, 409, 503 | Restringidos | Integrado (P05) |
 | S11 | payments | Pagar pedido | `POST /api/v1/orders/{id}/payments` | Dueño | Ruta `id`; sin monto en el cuerpo | 201: `{paymentId, estado, urlPago}` | 401, 403, 404, 409, 503 | Monto tomado de orders | Integrado (P05 y página del proveedor) |
 | S12 | payments | Sin pantalla: aviso del proveedor | `POST /api/v1/payments/webhook` | Proveedor (firma) | Cabecera `X-Signature`; `eventId`, `orderId`, `status`, `amount` (opcional) | 200 si la firma es válida (también si es duplicado) | 400, 401, 404, 409, 503 | Interno | No aplica |
-| S13 | inventory | Admin: crear producto | `POST /api/v1/products` | Admin | `nombre`, `descripcion`, `precio`, `stock` | 201: producto | 400, 401, 403 | Públicos; `stock` interno | Entrega 3 |
-| S14 | inventory | Admin: editar o retirar producto | `PUT /api/v1/products/{id}` | Admin | `nombre`, `descripcion`, `precio`, `disponible` | 200: producto | 400, 401, 403, 404 | Públicos | Entrega 3 |
-| S15 | inventory | Admin: ajustar stock | `PUT /api/v1/products/{id}/stock` | Admin | `stock` (entero ≥ 0) | 200: `{id, stock}` | 400, 401, 403, 404 | Interno | Entrega 3 |
-| S16 | orders | Admin: listar pedidos | `GET /api/v1/admin/orders` | Admin | Query `estado`, `page`, `size` | 200: lista con `clienteId` | 400, 401, 403 | Restringidos | Entrega 3 |
-| S17 | orders | Admin: cambiar estado | `PUT /api/v1/orders/{id}/status` | Admin | `estado` | 200: pedido actualizado | 400, 401, 403, 404, 409 transición inválida | Restringidos | Entrega 3 |
-| G01 | graphql | Resumen de pedido | `POST /api/v1/graphql` | Cliente o admin | Consulta GraphQL (`resumenPedido`) | 200: `{data, errors?}` | 400, 401, 504 | Ver Módulo 8 | Entrega 3 |
+| S13 | inventory | Admin: crear producto | `POST /api/v1/products` | Admin | `nombre`, `descripcion`, `precio`, `stock` | 201: producto | 400, 401, 403 | Públicos; `stock` interno | Integrado (P06) |
+| S14 | inventory | Admin: editar o retirar producto | `PUT /api/v1/products/{id}` | Admin | `nombre`, `descripcion`, `precio`, `disponible` | 200: producto | 400, 401, 403, 404 | Públicos | Integrado (P06) |
+| S15 | inventory | Admin: ajustar stock | `PUT /api/v1/products/{id}/stock` | Admin | `stock` (entero ≥ 0) | 200: `{id, stock}` | 400, 401, 403, 404 | Interno | Integrado (P06) |
+| S16 | orders | Admin: listar pedidos | `GET /api/v1/admin/orders` | Admin | Query `estado`, `page`, `size` | 200: lista con `clienteId` | 400, 401, 403 | Restringidos | Integrado (P07) |
+| S17 | orders | Admin: cambiar estado | `PUT /api/v1/orders/{id}/status` | Admin | `estado` | 200: pedido actualizado | 400, 401, 403, 404, 409 transición inválida | Restringidos | Integrado (P07) |
+| S18 | inventory | Admin: ver los productos con su stock | `GET /api/v1/admin/products` | Admin | Sin cuerpo | 200: lista de `{id, nombre, descripcion, precio, disponible, stock}` | 401, 403 | Públicos y `stock` interno | Integrado (P06) |
+| G01 | graphql | Resumen de pedido | `POST /api/v1/graphql` | Cliente o admin | Consulta GraphQL (`resumenPedido`) | 200: `{data, errors?}` | 400, 401, 504 | Ver Módulo 8 | Integrado (P05) |
 
 **Reglas transversales**
 
@@ -272,6 +277,7 @@ classDiagram
         +S13_crearProducto()
         +S14_editarProducto()
         +S15_ajustarStock()
+        +S18_listarProductosAdmin()
     }
     class OrderService {
         <<service>>
@@ -324,7 +330,7 @@ Leyenda: `*--` composición (la parte no existe sin el todo), `-->` asociación,
 | Pago | EventoPago | 1 — 0..* | Cada aviso del proveedor se registra por `eventId` para no procesarlo dos veces |
 
 No existe relación directa Cliente–Pago: el pago se alcanza a través del pedido, para no duplicar el dato. La correspondencia entre operación UML y servicio está en el
-nombre de cada operación (`S01_…` a `S17_…`, `G01_…`).
+nombre de cada operación (`S01_…` a `S18_…`, `G01_…`).
 
 ---
 
@@ -334,7 +340,7 @@ nombre de cada operación (`S01_…` a `S17_…`, `G01_…`).
 |---|---|---|---|---|---|---|---|
 | auth | Registro de credenciales, login y emisión de tokens | `Credencial` (hash y rol) | S03, S04 | clients (crea el perfil al registrar) | REST vía gateway; `POST /internal/clients` hacia clients | `JWT_SIGNING`, `AUTH_CLIENTS` | Login falla con 401 genérico; si clients no responde en 3 s, devuelve 503 y borra la credencial recién creada |
 | clients | Perfil del cliente | `Cliente` | S05, S06 | ninguna | REST; ruta interna `POST /internal/clients` (solo auth) | `GW_CLIENTS`, `AUTH_CLIENTS` | 404 si no hay perfil; 503 si su base falla |
-| inventory | Catálogo, disponibilidad y stock | `Producto` | S01, S02, S13–S15 y rutas internas de stock | ninguna | REST; interno `POST /internal/stock/reserve` y `/release` (solo orders) | `GW_INVENTORY`, `ORDERS_INVENTORY`, `GRAPHQL_INVENTORY` | La reserva es atómica: descuenta solo si hay stock para todos los ítems |
+| inventory | Catálogo, disponibilidad y stock | `Producto` | S01, S02, S13–S15, S18 y rutas internas de stock | ninguna | REST; interno `POST /internal/stock/reserve` y `/release` (solo orders) | `GW_INVENTORY`, `ORDERS_INVENTORY`, `GRAPHQL_INVENTORY` | La reserva es atómica: descuenta solo si hay stock para todos los ítems |
 | orders | Pedidos y su ciclo de vida; **estado oficial del pedido** | `Pedido`, `DetallePedido` | S07–S10, S16, S17 | inventory | REST; interno `GET /internal/orders/{id}` y `POST /internal/orders/{id}/mark-paid` (solo payments) | `GW_ORDERS`, `PAYMENTS_ORDERS`, `GRAPHQL_ORDERS`, `ORDERS_INVENTORY` | Si inventory no responde en 3 s: 503 y no crea el pedido. Si falla al anular, el pedido no cambia |
 | payments | Inicio de pagos, validación del aviso; **estado oficial del pago** | `Pago`, `EventoPago` | S11, S12 | orders; proveedor de pagos de prueba (servicio `provider`) | REST; llamada al proveedor con llave propia; webhook firmado con HMAC-SHA256 | `GW_PAYMENTS`, `PAYMENTS_ORDERS`, `PAYMENTS_WEBHOOK_SECRET`, `PROVIDER_API_KEY` | Si orders no responde al aviso: 503 y el evento no se registra, para que el proveedor reintente |
 | graphql | Agregaciones de solo lectura | ninguno | G01 | orders, inventory | GraphQL interno hacia REST interno | `GW_GRAPHQL`, `GRAPHQL_ORDERS`, `GRAPHQL_INVENTORY` | Error parcial: si inventory cae, entrega el pedido con `producto: null` y un error |
@@ -413,6 +419,7 @@ sequenceDiagram
 | S15 | PUT `/api/v1/products/{id}/stock` | — | — | P | — | Rol `admin` | gateway e inventory |
 | S16 | GET `/api/v1/admin/orders` | — | — | P | — | Rol `admin` | gateway y orders |
 | S17 | PUT `/api/v1/orders/{id}/status` | — | — | P | — | Rol `admin` y transición válida | gateway y orders |
+| S18 | GET `/api/v1/admin/products` | — | — | P | — | Rol `admin` | gateway e inventory |
 | G01 | POST `/api/v1/graphql` | — | P | P | — | Autorización por operación y por campo (Módulo 8) | gateway y graphql; propiedad en orders |
 
 Casos explícitos de denegación (todos comprobados, ver [Módulo 7](#módulo-7--datos-sensibles-y-secretos-del-cliente)):
@@ -525,6 +532,7 @@ Todas las rutas externas llevan el prefijo `/api/v1`. Las rutas internas no se p
 | S15 | PUT | `/products/{id}/stock` | Admin | inventory `PUT /products/{id}/stock` | Token, rol admin | `GW_INVENTORY` |
 | S16 | GET | `/admin/orders` | Admin | orders `GET /admin/orders` | Token, rol admin | `GW_ORDERS` |
 | S17 | PUT | `/orders/{id}/status` | Admin | orders `PUT /orders/{id}/status` | Token, rol admin | `GW_ORDERS` |
+| S18 | GET | `/admin/products` | Admin | inventory `GET /admin/products` | Token, rol admin | `GW_INVENTORY` |
 | G01 | POST | `/graphql` | Cliente o admin | graphql `POST /graphql` | Token; autorización por operación y campo; profundidad y costo máximos | `GW_GRAPHQL` |
 
 Rutas **solo internas** (no aparecen en el gateway): inventory `POST /internal/stock/reserve` y `/release`; orders `GET /internal/orders/{id}` y `POST /internal/orders/{id}/mark-paid`; clients `POST /internal/clients`.
@@ -573,7 +581,7 @@ Cada secreto lo conocen solo los dos extremos del tramo que protege; no hay un s
 | Pedidos y totales | Seguimiento e historial | Restringido | orders | Dueño y admin | Mis pedidos (P05) | Propiedad verificada por orders en cada consulta | Con el pedido (el historial se conserva) |
 | Pagos (monto, estado, referencia) | Conciliar | Restringido | payments | Sistema; el dueño lo ve a través del pedido | Botón Pagar en Mis pedidos y página del proveedor | El sistema no recibe ni guarda datos de tarjeta; avisos firmados; monto tomado de orders | Con el pago |
 | Catálogo (nombre, descripción, precio, disponible) | Mostrar productos | **Público** | inventory | Todos | P01 y P02 | Solo campos públicos | — |
-| Stock | Gestionar inventario | Interno | inventory | Admin | No se muestra | No sale en el catálogo público | — |
+| Stock | Gestionar inventario | Interno | inventory | Admin | Página de administración de productos (P06) | No sale en el catálogo público; solo S18 lo entrega, y solo al admin | — |
 | Credenciales entre servicios, secreto del webhook, clave de firma de tokens, clave inicial del admin | Integración | Secreto de integración | `.env` de cada servicio | Solo los dos extremos de cada tramo | Nunca llegan al navegador | Fuera del repositorio, del código y de los logs; el servicio no arranca si falta alguna | Hasta su rotación |
 
 **Decisión sobre secretos del cliente: no se custodian.** La única credencial del cliente es su contraseña, y solo se guarda su hash (no se puede recuperar). El sistema no maneja claves de API del cliente ni datos de tarjeta: el pago se delega en el proveedor (aquí, el servicio de prueba `provider`) y el backend solo guarda la referencia. Si el proveedor real entregara tokens de pago o claves publicables, se documentarían aparte según su contrato, sin confundirlos con la clave secreta del comercio.
@@ -698,7 +706,27 @@ query { resumenPedido(id: 15) { estado total items { nombre cantidad producto { 
 }
 ```
 
-**Evidencia:** 20 pruebas automatizadas en `graphql/test_graphql.py` y seis comprobaciones de extremo a extremo a través del gateway (combina orders e inventory, el cliente no obtiene la dirección, el admin sí, pedido ajeno no se entrega, introspección deshabilitada, sin sesión). La **integración con una pantalla real** del frontend queda para la entrega 3 (ver limitaciones).
+**Evidencia:** 20 pruebas automatizadas en `graphql/test_graphql.py` y seis comprobaciones de extremo a extremo a través del gateway (combina orders e inventory, el cliente no obtiene la dirección, el admin sí, pedido ajeno no se entrega, introspección deshabilitada, sin sesión). 
+
+**Evidencia desde una pantalla real (P05, Mis pedidos).** En el detalle de cada pedido, el botón "Ver resumen con datos actuales" envía esta consulta por el
+API Gateway (`POST /api/v1/graphql`, con la sesión del cliente):
+
+```graphql
+query ($id: Int!) {
+  resumenPedido(id: $id) {
+    estado
+    total
+    items { productId nombre cantidad precioUnitario producto { descripcion precio disponible } }
+  }
+}
+```
+
+- **Qué combina:** orders aporta lo que se compró (estado, cantidades y el precio pagado); inventory aporta lo que dice el catálogo hoy. Con eso la pantalla muestra, por ítem, la descripción actual y avisos que ningún servicio da por sí solo: "Ya no está disponible" o "Hoy cuesta $X (pagaste $Y)".
+- **Errores parciales:** si inventory no responde, el pedido igual se muestra y la pantalla avisa que algunos datos del catálogo no están disponibles.
+- **Campos restringidos:** la pantalla no pide `direccionEntrega` (en GraphQL solo la obtiene el administrador; el cliente la ve en el detalle normal por REST).
+- **"Comprar de nuevo":** agrega al carrito los ítems que siguen disponibles hoy, usando los datos de la misma respuesta.
+- **Sin acceso directo:** el navegador solo habla con el gateway; GraphQL y los servicios que consulta no son accesibles desde fuera (comprobado en el Módulo 7).
+- **Cómo se probó:** a mano en el navegador, cambiando el precio y retirando un producto desde la administración y viendo cómo el resumen cambia, y el cliente que no es dueño del pedido recibe un error sin datos (pruebas automatizadas y de extremo a extremo).
 
 ---
 
@@ -781,11 +809,11 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 
 ## Módulo 10 — Integración y pruebas
 
-**Pruebas automatizadas por servicio:** 133 en total (inventory 10, auth 10, clients 11, orders 21, payments 22, graphql 20, gateway 25, provider 14), más 44 comprobaciones de extremo a extremo con `smoke_test.py`. El frontend no tiene pruebas automatizadas: se verificó a mano en el navegador.
+**Pruebas automatizadas por servicio:** 138 en total (inventory 13, auth 10, clients 11, orders 21, payments 22, graphql 20, gateway 27, provider 14), más 46 comprobaciones de extremo a extremo con `smoke_test.py`. El frontend no tiene pruebas automatizadas: se verificó a mano en el navegador.
 
 | Requisito | Pantalla | Servicio | Prueba | Resultado | Evidencia |
 |---|---|---|---|---|---|
-| R01 Ver el catálogo | P01, P02 | S01, S02 | `test_inventory` (catálogo sin stock, filtro inválido); smoke del catálogo | Correcto | pytest inventory 10/10; `smoke_results.txt`; navegador |
+| R01 Ver el catálogo | P01, P02 | S01, S02 | `test_inventory` (catálogo sin stock, filtro inválido); smoke del catálogo | Correcto | pytest inventory 13/13; `smoke_results.txt`; navegador |
 | R02 Crear cuenta | P03 | S03 | `test_auth` (registro, duplicado, hash, rol no elegible, sin credencial huérfana); smoke de registro | Correcto | pytest auth 10/10; navegador |
 | R03 Iniciar sesión | P03 | S04 | `test_auth` (login, mismo error, admin); `test_gateway` (límite de intentos); smoke | Correcto | pytest auth 10/10 y gateway 25/25; navegador |
 | R04 Ver y editar el perfil | P03 (ver) y entrega 3 (editar) | S05, S06 | `test_clients` (solo el propio, 404, rol); smoke del perfil | Correcto en backend (S06 sin pantalla) | pytest clients 11/11 |
@@ -793,10 +821,10 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 | R06 Consultar pedidos propios | P05 Mis pedidos | S08, S09 | `test_orders` (propiedad, 403 sin datos); smoke | Correcto (probado en el navegador) | pytest orders 21/21 |
 | R07 Anular un pedido | P05 Mis pedidos | S10 | `test_orders` (conserva registro, devuelve stock, no si está pagado); smoke | Correcto (probado en el navegador) | pytest orders 21/21 |
 | R08 Pagar | P05 y página del proveedor | S11, S12 | `test_payments` (firma, duplicado, monto alterado, reintento, anulado); smoke | Correcto (proveedor de prueba; probado en el navegador) | pytest payments 22/22 y provider 14/14 |
-| R09 Administrar el catálogo y el stock | Entrega 3 | S13 a S15 | `test_inventory` (admin, no cliente, reserva atómica); smoke | Correcto en backend | pytest inventory 10/10 |
-| R10 Administrar pedidos | Entrega 3 | S16, S17 | `test_orders` (transiciones válidas, no marcar pagado a mano) | Correcto en backend | pytest orders 21/21 |
-| R11 Resumen de pedido agregado | Entrega 3 | G01 | `test_graphql` (agregación, campos, límites, errores parciales); smoke | Correcto en backend | pytest graphql 20/20 |
-| R12 Seguridad transversal | — | gateway y servicios | `test_gateway` (token, rol, cabeceras falsas, 404, CORS); smoke (6 casos del Módulo 7) | Correcto | pytest gateway 25/25; `smoke_results.txt` |
+| R09 Administrar el catálogo y el stock | P06 Admin: productos | S13 a S15 y S18 | `test_inventory` (admin, no cliente, reserva atómica); smoke | Correcto (probado en el navegador) | pytest inventory 13/13 |
+| R10 Administrar pedidos | P07 Admin: pedidos | S16, S17 | `test_orders` (transiciones válidas, no marcar pagado a mano) | Correcto (probado en el navegador) | pytest orders 21/21 |
+| R11 Resumen de pedido agregado | P05 Mis pedidos | G01 | `test_graphql` (agregación, campos, límites, errores parciales); smoke | Correcto (probado en el navegador) | pytest graphql 20/20 |
+| R12 Seguridad transversal | — | gateway y servicios | `test_gateway` (token, rol, cabeceras falsas, 404, CORS); smoke (6 casos del Módulo 7) | Correcto | pytest gateway 27/27; `smoke_results.txt` |
 | R13 Rendimiento del catálogo | P02 | S01 | `load_test.py` | Cumple el objetivo proyectado | Módulo 9; `load_results.txt` |
 
 **Cumplimiento de la consigna del módulo**
@@ -810,7 +838,7 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 
 ## Limitaciones declaradas
 
-1. **Integración parcial con el frontend.** Están integrados el catálogo, el registro, el inicio de sesión, el menú, el carrito, la creación de pedidos, Mis pedidos (detalle y anulación) y el pago. Faltan la administración de productos y pedidos, la edición del perfil y una pantalla que use la agregación GraphQL, que se hacen en la entrega 3. Por eso la evidencia de GraphQL "desde el frontend" del Módulo 8 se cubre por ahora con la prueba de extremo a extremo a través del gateway.
+1. **Integración parcial con el frontend.** Están integrados el catálogo, el registro, el inicio de sesión, el menú, el carrito, la creación de pedidos, Mis pedidos (detalle, anulación, pago y resumen por GraphQL) y la administración de productos y de pedidos. Falta la pantalla para editar el perfil (S06), que se hace en la entrega 3.
 2. **Flujos complementarios del caso** (despacho, boletas, mensajería): no están implementados. Los estados `DESPACHADO` y `ENTREGADO` existen y los cambia el administrador (S17), pero no hay un servicio de despacho ni de boletas. (Completar según los requisitos del caso elegido.)
 3. **Sin TLS.** Las comunicaciones usan HTTP sobre `localhost`. En un despliegue real, el gateway terminaría TLS y las llamadas internas usarían TLS o mTLS.
 4. **Separación pública y privada por credenciales, no por red.** Todos los servicios escuchan en `127.0.0.1`; la separación se demuestra porque llamar directo a un servicio privado sin credencial devuelve 401. No se usan redes de contenedores.
@@ -821,3 +849,4 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 9. **Rendimiento:** solo se midió la lectura del catálogo, y los demás servicios crean un cliente HTTP por llamada interna (mejora pendiente, sin medir).
 10. **Gestor de secretos:** son archivos `.env` leídos por una clase `SecretProvider`; en producción se usaría un gestor real.
 11. **Sin pruebas automatizadas del frontend.**
+12. **Sin devoluciones:** el administrador puede anular un pedido ya pagado, pero el sistema no gestiona la devolución del dinero; la pantalla lo advierte antes de confirmar.

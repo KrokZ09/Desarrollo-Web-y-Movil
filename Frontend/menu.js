@@ -23,6 +23,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (isLoggedIn()) {
             if (currentRole() === 'cliente') items.push(link('Mis pedidos', 'pedidos.html'));
+            if (currentRole() === 'admin') {
+                items.push(link('Admin: productos', 'admin.html'), link('Admin: pedidos', 'admin-pedidos.html'));
+            }
             items.push(link('Mi cuenta', 'cuenta.html'));
 
             const logout = document.createElement('button');
