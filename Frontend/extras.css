@@ -433,6 +433,16 @@
     font: inherit;
 }
 
+.order-summary {
+    margin-top: 14px;
+}
+
+.order-note {
+    margin: 0 0 8px;
+
+    font-size: 12px;
+}
+
 @media (max-width: 720px) {
     .menu-panel {
         top: 70px;

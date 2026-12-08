@@ -66,7 +66,9 @@ async function api(path, { method = 'GET', body, auth = false } = {}) {
         throw new Error('Tu sesión expiró. Ingresa de nuevo.');
     }
     if (!response.ok) {
-        throw new Error((data && data.detail) || 'Error ' + response.status);
+        // Los errores del backend traen "detail"; los de GraphQL traen "errors": [{ message }]
+        const reason = data && (data.detail || (data.errors && data.errors[0] && data.errors[0].message));
+        throw new Error(reason || 'Error ' + response.status);
     }
     return data;
 }
@@ -95,4 +97,19 @@ const ORDER_STATES = {
 
 function stateLabel(code) {
     return Object.prototype.hasOwnProperty.call(ORDER_STATES, code) ? ORDER_STATES[code] : code;
+}
+
+// Consulta GraphQL a través del gateway. Devuelve { data, errors? }: puede haber datos Y errores parciales.
+async function graphql(query, variables) {
+    return api('/graphql', { method: 'POST', auth: true, body: { query, variables } });
+}
+
+// Compara lo que se compró con lo que dice el catálogo HOY (dato que entrega el GraphQL desde inventory).
+function availabilityNote(item) {
+    if (!item.producto) return 'No pudimos consultar el catálogo ahora.';
+    if (!item.producto.disponible) return 'Ya no está disponible.';
+    if (item.producto.precio !== item.precioUnitario) {
+        return 'Hoy cuesta ' + formatPrice(item.producto.precio) + ' (pagaste ' + formatPrice(item.precioUnitario) + ').';
+    }
+    return '';
 }

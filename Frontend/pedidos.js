@@ -4,6 +4,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const moreBtn = document.querySelector('#moreBtn');
 
     const PAGE_SIZE = 10;
+
+    // No se pide direccionEntrega: en GraphQL solo la obtiene el administrador (el cliente ya la ve en el detalle)
+    const SUMMARY_QUERY = `query ($id: Int!) {
+        resumenPedido(id: $id) {
+            estado
+            total
+            items { productId nombre cantidad precioUnitario producto { descripcion precio disponible } }
+        }
+    }`;
     let page = 1;
 
     function setStatus(text) {
@@ -60,7 +69,67 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const actions = el('div', 'order-actions');
             if (order.estado === 'PENDIENTE_PAGO') actions.append(payControl(order), cancelControl(order));
-            detail.append(actions, message);
+            detail.append(actions, summaryControl(order), message);
+        }
+
+        // Resumen con datos actuales: UNA consulta GraphQL que combina el pedido (orders) con el catálogo de hoy (inventory)
+        function summaryControl(order) {
+            const holder = el('div', 'order-summary');
+            const button = el('button', 'link-button', 'Ver resumen con datos actuales');
+            button.type = 'button';
+            const output = el('div');
+
+            function summaryLines(summary) {
+                const lines = [];
+                for (const item of summary.items) {
+                    lines.push(line(item.nombre + ':', item.cantidad + ' × ' + formatPrice(item.precioUnitario)));
+                    if (item.producto) lines.push(el('p', 'order-note', item.producto.descripcion));
+                    const note = availabilityNote(item);
+                    if (note) lines.push(el('p', 'order-note', note));
+                }
+                return lines;
+            }
+
+            // Vuelve a poner en el carrito lo que sigue disponible hoy
+            function reorderButton(summary) {
+                const reorder = el('button', '', 'Comprar de nuevo');
+                reorder.type = 'button';
+                reorder.onclick = () => {
+                    const available = summary.items.filter(item => item.producto && item.producto.disponible);
+                    if (available.length === 0) {
+                        message.textContent = 'Ninguno de los productos de este pedido está disponible hoy.';
+                        return;
+                    }
+                    for (const item of available) addToCart(item.productId, item.cantidad);
+                    location.href = 'carrito.html';
+                };
+                const row = el('div', 'order-actions');
+                row.append(reorder);
+                return row;
+            }
+
+            button.onclick = async () => {
+                button.disabled = true;
+                output.replaceChildren(el('p', '', 'Consultando...'));
+                try {
+                    const result = await graphql(SUMMARY_QUERY, { id: order.id });
+                    const summary = result.data && result.data.resumenPedido;
+                    if (!summary) throw new Error((result.errors && result.errors[0].message) || 'No se pudo obtener el resumen.');
+
+                    const parts = summaryLines(summary);
+                    if (result.errors) parts.push(el('p', 'form-msg', 'Algunos datos del catálogo no están disponibles ahora.'));
+                    parts.push(reorderButton(summary));
+                    output.replaceChildren(...parts);
+                } catch (error) {
+                    output.replaceChildren(el('p', 'form-msg', error.message));
+                    if (!isLoggedIn()) showLoginPrompt();
+                } finally {
+                    button.disabled = false;
+                }
+            };
+
+            holder.append(button, output);
+            return holder;
         }
 
         // Pagar: el backend registra el pago y entrega la dirección de la página de pago del proveedor.
