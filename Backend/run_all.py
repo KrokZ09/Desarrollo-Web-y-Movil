@@ -2,12 +2,13 @@
 
 Uso (desde la carpeta Backend, con el .venv activo):
     python run_all.py
-Los logs de cada servicio quedan en Backend/logs/ (no se suben a Git).
+Los logs de cada servicio quedan en Backend/logs/ (se acumulan entre reinicios; no se suben a Git).
 Todos escuchan solo en 127.0.0.1; el único punto de entrada es el gateway (puerto 8000).
 """
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -43,7 +44,10 @@ def main():
     procs = []
     try:
         for name, port in SERVICES:
-            log = open(logs / f"{name}.log", "w", encoding="utf-8")
+            # Modo "a": los logs se conservan entre reinicios (evidencia.py recorta cada ejecución por posición en el archivo)
+            log = open(logs / f"{name}.log", "a", encoding="utf-8")
+            log.write(f"\n=== inicio de {name}: {datetime.now().astimezone().isoformat(timespec='seconds')} ===\n")
+            log.flush()
             cmd = [sys.executable, "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", str(port)]
             procs.append((name, port, subprocess.Popen(cmd, cwd=ROOT / name, stdout=log, stderr=subprocess.STDOUT), log))
 
