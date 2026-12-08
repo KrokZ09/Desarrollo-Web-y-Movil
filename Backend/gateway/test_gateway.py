@@ -211,3 +211,17 @@ def test_aviso_de_pago_con_firma_invalida_se_entrega_como_401():
 
 def test_el_gateway_reutiliza_un_solo_cliente_http():
     assert main.get_client() is main.get_client()
+
+
+def test_admin_lista_los_productos_con_stock_por_el_gateway():
+    r = client.get("/api/v1/admin/products", headers=token("1", "admin"))
+    assert r.status_code == 200
+    assert CALLS[0]["url"] == "http://127.0.0.1:8003/admin/products"
+    assert CALLS[0]["headers"]["X-User-Role"] == "admin"
+
+
+def test_cliente_o_visitante_no_entran_a_la_lista_con_stock():
+    assert client.get("/api/v1/admin/products", headers=token("7", "cliente")).status_code == 403
+    assert client.get("/api/v1/admin/products").status_code == 401
+    assert CALLS == []
+

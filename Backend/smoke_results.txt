@@ -1,4 +1,4 @@
-Prueba de extremo a extremo - 2026-12-08T18:02:36
+Prueba de extremo a extremo - 2026-12-08T18:40:02
 
 [OK] Catálogo anónimo por el gateway (4 productos)
 [OK] El catálogo público no expone stock
@@ -26,6 +26,8 @@ Prueba de extremo a extremo - 2026-12-08T18:02:36
 [OK] Cliente no puede editar productos (HTTP 403)
 [OK] Cliente no puede listar todos los pedidos
 [OK] Admin lista todos los pedidos
+[OK] Admin ve el stock de los productos
+[OK] El cliente no ve el stock
 [OK] El token del usuario no sirve contra el servicio directo (HTTP 401)
 [OK] Aviso de pago sin firma rechazado (HTTP 401)
 [OK] Aviso de pago con firma falsa rechazado
@@ -45,4 +47,4 @@ Prueba de extremo a extremo - 2026-12-08T18:02:36
 [OK] Anular conserva el registro
 [OK] Anular devuelve el stock (HTTP 201)
 
-Total: 44 comprobaciones, 44 correctas, 0 con falla
+Total: 46 comprobaciones, 46 correctas, 0 con falla

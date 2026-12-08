@@ -37,6 +37,7 @@ ROUTES = [
     RouteDefinition("S15", "PUT", "/api/v1/products/{id}/stock", "auth", ADMIN, "inventory", "/products/{id}/stock"),
     RouteDefinition("S16", "GET", "/api/v1/admin/orders", "auth", ADMIN, "orders", "/admin/orders"),
     RouteDefinition("S17", "PUT", "/api/v1/orders/{id}/status", "auth", ADMIN, "orders", "/orders/{id}/status"),
+    RouteDefinition("S18", "GET", "/api/v1/admin/products", "auth", ADMIN, "inventory", "/admin/products"),
     RouteDefinition("G01", "POST", "/api/v1/graphql", "auth", AMBOS, "graphql", "/graphql"),
 ]
 

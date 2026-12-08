@@ -75,3 +75,22 @@ def test_liberar_devuelve_stock():
 def test_gateway_no_puede_usar_rutas_internas():
     item = {"items": [{"productId": 1, "cantidad": 1}]}
     assert client.post("/internal/stock/reserve", json=item, headers=GW).status_code == 403
+
+
+def test_admin_ve_el_stock_de_todos_los_productos():
+    r = client.get("/admin/products", headers=ADMIN)
+    assert r.status_code == 200
+    assert len(r.json()) >= 4
+    assert all(isinstance(p["stock"], int) for p in r.json())
+
+
+def test_cliente_o_sin_rol_no_ve_el_stock():
+    assert client.get("/admin/products", headers=GW).status_code == 403
+    assert client.get("/admin/products", headers={**GW, "X-User-Role": "cliente"}).status_code == 403
+    assert client.get("/admin/products").status_code == 401
+
+
+def test_graphql_no_puede_usar_la_ruta_de_administracion():
+    headers = {"X-Service-Token": "tok-graphql", "X-User-Role": "admin"}
+    assert client.get("/admin/products", headers=headers).status_code == 403
+

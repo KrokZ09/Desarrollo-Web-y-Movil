@@ -126,6 +126,9 @@ def main():
     check("Cliente no puede listar todos los pedidos", call("GET", "/admin/orders", token=tok_a).status_code == 403)
     r = call("GET", "/admin/orders", token=tok_admin)
     check("Admin lista todos los pedidos", r.status_code == 200 and any(o["id"] == oid for o in r.json()))
+    r = call("GET", "/admin/products", token=tok_admin)
+    check("Admin ve el stock de los productos", r.status_code == 200 and all("stock" in p for p in r.json()))
+    check("El cliente no ve el stock", call("GET", "/admin/products", token=tok_a).status_code == 403)
     direct = httpx.get("http://127.0.0.1:8004/orders", headers={"Authorization": f"Bearer {tok_a}"}, timeout=5.0)
     check("El token del usuario no sirve contra el servicio directo", direct.status_code == 401, f"HTTP {direct.status_code}")
 

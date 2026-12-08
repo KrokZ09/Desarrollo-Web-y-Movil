@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Administración — la Nonna</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Montserrat:wght@400;500;600;700&family=Parisienne&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="extras.css">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <header class="navbar">
+        <a class="logo" href="index.html">"la Nonna"</a>
+
+        <button class="menu-btn" aria-label="Menú">
+            <i></i>
+            <i></i>
+            <i></i>
+        </button>
+    </header>
+
+
+    <main class="store-page">
+
+        <section class="store-heading">
+            <p class="eyebrow">SOLO ADMINISTRACIÓN</p>
+
+            <h1>Productos</h1>
+
+            <p>
+                Crea productos, edita sus datos y ajusta el stock.
+            </p>
+        </section>
+
+
+        <p class="status-msg" id="adminStatus">Cargando...</p>
+
+
+        <div id="adminPanel" hidden>
+
+            <section class="admin-section">
+                <form class="form-card" id="createForm">
+                    <h2>Nuevo producto</h2>
+
+                    <label class="field">
+                        Nombre
+                        <input type="text" name="nombre" maxlength="100" required>
+                    </label>
+
+                    <label class="field">
+                        Descripción
+                        <input type="text" name="descripcion" maxlength="300" required>
+                    </label>
+
+                    <label class="field">
+                        Precio (pesos)
+                        <input type="number" name="precio" min="0" step="1" required>
+                    </label>
+
+                    <label class="field">
+                        Stock inicial
+                        <input type="number" name="stock" min="0" step="1" required>
+                    </label>
+
+                    <button class="buy-btn" type="submit">Crear producto</button>
+
+                    <p class="form-msg" id="createMsg" role="alert"></p>
+                </form>
+            </section>
+
+            <section class="admin-section">
+                <h2>Productos de la tienda</h2>
+
+                <div class="orders-list" id="productList"></div>
+            </section>
+
+        </div>
+
+
+        <a class="home-button" href="admin-pedidos.html">Administrar pedidos</a>
+
+        <a class="home-button" href="index.html">P. Principal</a>
+
+    </main>
+
+
+    <script src="api.js"></script>
+    <script src="cart.js"></script>
+    <script src="menu.js"></script>
+    <script src="admin.js"></script>
+
+</body>
+
+</html>
