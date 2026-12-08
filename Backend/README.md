@@ -3,13 +3,13 @@
 Backend del sitio de pastas frescas "la Nonna": un API Gateway como única entrada pública, seis servicios privados y un proveedor de pagos de prueba, todos en Python
 (FastAPI); cada servicio de negocio tiene su propia base de datos SQLite y credenciales distintas.
 
-**Caso:** (Ex33 Pastas frescas "La Nonna" - ravioles, lasañas y tallarines)
-- **Integrantes:** (Cristobal Ramirez Lanau)
-- **Versión del frontend:** carpeta `Frontend/`, rama `Backend` (a11e67eb25a2f2c538db707244ac1339de7ce3ba)
+- **Caso:** Ex33 - Pastas frescas "La Nonna" - ravioles, lasañas y tallarines
+- **Integrantes:** Cristobal Ramirez Lanau
+- **Versión del frontend:** carpeta `Frontend/`, rama `Backend`, commit `1b07f77` (frontend: resumen de pedido por GraphQL y comprar de nuevo)
 - **Integración con el frontend:** el frontend ya consume el backend en el catálogo, el registro y el inicio de sesión, el carrito
-  y la creación de pedidos, "Mis pedidos" (detalle y anulación) y el pago con el proveedor de prueba (todo probado a mano en el
-  navegador), y la administración de productos y de pedidos. Quedan para la entrega 3 la edición del perfil y una pantalla que
-  use la agregación GraphQL (ver [limitaciones declaradas](#limitaciones-declaradas)).
+  y la creación de pedidos, "Mis pedidos" (detalle, anulación y resumen con datos actuales por GraphQL) y el pago con el proveedor
+  de prueba (todo probado a mano en el navegador), y la administración de productos y de pedidos. Queda para la entrega 3 la
+  edición del perfil, que ya existe en el backend (S06) pero todavía no tiene pantalla (ver [limitaciones declaradas](#limitaciones-declaradas)).
 
 ## Índice
 
@@ -99,9 +99,9 @@ Las flechas son llamadas de red. Cada tramo usa una credencial distinta (ver [M�
 
 Pantallas: **P01** Inicio (`index.html`: carrusel de productos y horarios), **P02** Productos (`productos.html`: catálogo y modal de producto),
 **P03** Cuenta (`cuenta.html`: ingresar, crear cuenta y perfil), **P04** Carrito (`carrito.html`: revisar productos, dirección y confirmar el pedido),
-**P05** Mis pedidos (`pedidos.html`: lista, detalle, anular y pagar), **P06** Admin: productos (`admin.html`: crear, editar, retirar y ajustar stock),
+**P05** Mis pedidos (`pedidos.html`: lista, detalle, anular, pagar y resumen con datos actuales por GraphQL), **P06** Admin: productos (`admin.html`: crear, editar, retirar y ajustar stock),
 **P07** Admin: pedidos (`admin-pedidos.html`: lista con filtro, detalle y cambio de estado). "Horarios Tienda" es contenido estático y no necesita servicio.
-La edición del perfil (S06) y una pantalla para la agregación GraphQL todavía no existen: son las brechas que se integran en la entrega 3.
+La edición del perfil (S06) todavía no tiene pantalla: es la única brecha que queda para la entrega 3.
 
 | ID | Sistema | Pantalla y acción | Verbo y ruta | Acceso | Entrada | Salida | Errores | Datos | En el frontend |
 |---|---|---|---|---|---|---|---|---|---|
@@ -123,7 +123,7 @@ La edición del perfil (S06) y una pantalla para la agregación GraphQL todavía
 | S16 | orders | Admin: listar pedidos | `GET /api/v1/admin/orders` | Admin | Query `estado`, `page`, `size` | 200: lista con `clienteId` | 400, 401, 403 | Restringidos | Integrado (P07) |
 | S17 | orders | Admin: cambiar estado | `PUT /api/v1/orders/{id}/status` | Admin | `estado` | 200: pedido actualizado | 400, 401, 403, 404, 409 transición inválida | Restringidos | Integrado (P07) |
 | S18 | inventory | Admin: ver los productos con su stock | `GET /api/v1/admin/products` | Admin | Sin cuerpo | 200: lista de `{id, nombre, descripcion, precio, disponible, stock}` | 401, 403 | Públicos y `stock` interno | Integrado (P06) |
-| G01 | graphql | Resumen de pedido | `POST /api/v1/graphql` | Cliente o admin | Consulta GraphQL (`resumenPedido`) | 200: `{data, errors?}` | 400, 401, 504 | Ver Módulo 8 | Entrega 3 |
+| G01 | graphql | Resumen de pedido | `POST /api/v1/graphql` | Cliente o admin | Consulta GraphQL (`resumenPedido`) | 200: `{data, errors?}` | 400, 401, 504 | Ver Módulo 8 | Integrado (P05) |
 
 **Reglas transversales**
 
@@ -706,7 +706,27 @@ query { resumenPedido(id: 15) { estado total items { nombre cantidad producto { 
 }
 ```
 
-**Evidencia:** 20 pruebas automatizadas en `graphql/test_graphql.py` y seis comprobaciones de extremo a extremo a través del gateway (combina orders e inventory, el cliente no obtiene la dirección, el admin sí, pedido ajeno no se entrega, introspección deshabilitada, sin sesión). La **integración con una pantalla real** del frontend queda para la entrega 3 (ver limitaciones).
+**Evidencia:** 20 pruebas automatizadas en `graphql/test_graphql.py` y seis comprobaciones de extremo a extremo a través del gateway (combina orders e inventory, el cliente no obtiene la dirección, el admin sí, pedido ajeno no se entrega, introspección deshabilitada, sin sesión). 
+
+**Evidencia desde una pantalla real (P05, Mis pedidos).** En el detalle de cada pedido, el botón "Ver resumen con datos actuales" envía esta consulta por el
+API Gateway (`POST /api/v1/graphql`, con la sesión del cliente):
+
+```graphql
+query ($id: Int!) {
+  resumenPedido(id: $id) {
+    estado
+    total
+    items { productId nombre cantidad precioUnitario producto { descripcion precio disponible } }
+  }
+}
+```
+
+- **Qué combina:** orders aporta lo que se compró (estado, cantidades y el precio pagado); inventory aporta lo que dice el catálogo hoy. Con eso la pantalla muestra, por ítem, la descripción actual y avisos que ningún servicio da por sí solo: "Ya no está disponible" o "Hoy cuesta $X (pagaste $Y)".
+- **Errores parciales:** si inventory no responde, el pedido igual se muestra y la pantalla avisa que algunos datos del catálogo no están disponibles.
+- **Campos restringidos:** la pantalla no pide `direccionEntrega` (en GraphQL solo la obtiene el administrador; el cliente la ve en el detalle normal por REST).
+- **"Comprar de nuevo":** agrega al carrito los ítems que siguen disponibles hoy, usando los datos de la misma respuesta.
+- **Sin acceso directo:** el navegador solo habla con el gateway; GraphQL y los servicios que consulta no son accesibles desde fuera (comprobado en el Módulo 7).
+- **Cómo se probó:** a mano en el navegador, cambiando el precio y retirando un producto desde la administración y viendo cómo el resumen cambia, y el cliente que no es dueño del pedido recibe un error sin datos (pruebas automatizadas y de extremo a extremo).
 
 ---
 
@@ -803,7 +823,7 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 | R08 Pagar | P05 y página del proveedor | S11, S12 | `test_payments` (firma, duplicado, monto alterado, reintento, anulado); smoke | Correcto (proveedor de prueba; probado en el navegador) | pytest payments 22/22 y provider 14/14 |
 | R09 Administrar el catálogo y el stock | P06 Admin: productos | S13 a S15 y S18 | `test_inventory` (admin, no cliente, reserva atómica); smoke | Correcto (probado en el navegador) | pytest inventory 13/13 |
 | R10 Administrar pedidos | P07 Admin: pedidos | S16, S17 | `test_orders` (transiciones válidas, no marcar pagado a mano) | Correcto (probado en el navegador) | pytest orders 21/21 |
-| R11 Resumen de pedido agregado | Entrega 3 | G01 | `test_graphql` (agregación, campos, límites, errores parciales); smoke | Correcto en backend | pytest graphql 20/20 |
+| R11 Resumen de pedido agregado | P05 Mis pedidos | G01 | `test_graphql` (agregación, campos, límites, errores parciales); smoke | Correcto (probado en el navegador) | pytest graphql 20/20 |
 | R12 Seguridad transversal | — | gateway y servicios | `test_gateway` (token, rol, cabeceras falsas, 404, CORS); smoke (6 casos del Módulo 7) | Correcto | pytest gateway 27/27; `smoke_results.txt` |
 | R13 Rendimiento del catálogo | P02 | S01 | `load_test.py` | Cumple el objetivo proyectado | Módulo 9; `load_results.txt` |
 
@@ -818,7 +838,7 @@ python load_test.py --concurrency 20 --seconds 30 --pausa 5 --label "uso proyect
 
 ## Limitaciones declaradas
 
-1. **Integración parcial con el frontend.** Están integrados el catálogo, el registro, el inicio de sesión, el menú, el carrito, la creación de pedidos, Mis pedidos (detalle y anulación) y el pago. También están la administración de productos y de pedidos. Faltan la edición del perfil y una pantalla que use la agregación GraphQL, que se hacen en la entrega 3. Por eso la evidencia de GraphQL "desde el frontend" del Módulo 8 se cubre por ahora con la prueba de extremo a extremo a través del gateway.
+1. **Integración parcial con el frontend.** Están integrados el catálogo, el registro, el inicio de sesión, el menú, el carrito, la creación de pedidos, Mis pedidos (detalle, anulación, pago y resumen por GraphQL) y la administración de productos y de pedidos. Falta la pantalla para editar el perfil (S06), que se hace en la entrega 3.
 2. **Flujos complementarios del caso** (despacho, boletas, mensajería): no están implementados. Los estados `DESPACHADO` y `ENTREGADO` existen y los cambia el administrador (S17), pero no hay un servicio de despacho ni de boletas. (Completar según los requisitos del caso elegido.)
 3. **Sin TLS.** Las comunicaciones usan HTTP sobre `localhost`. En un despliegue real, el gateway terminaría TLS y las llamadas internas usarían TLS o mTLS.
 4. **Separación pública y privada por credenciales, no por red.** Todos los servicios escuchan en `127.0.0.1`; la separación se demuestra porque llamar directo a un servicio privado sin credencial devuelve 401. No se usan redes de contenedores.
